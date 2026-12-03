@@ -21,12 +21,13 @@ export const BASE_OG = {
 type OgImages = NonNullable<NonNullable<Metadata["openGraph"]>["images"]>;
 
 // Share image for every page that has no picture of its own: a landscape 1200×630 JPEG (the size Facebook, WhatsApp,
-// LinkedIn and X crop to), small enough for messaging-app previews. Made from public/images/hero/suzani_hero_poster.jpg.
+// LinkedIn and X crop to), small enough for messaging-app previews. Google also uses it as the home page's search result
+// thumbnail. Made from a product photo of the Brown Woven Embroidered Jacket (the unmirrored version of the home hero).
 export const DEFAULT_OG_IMAGE = {
-  url: "/images/og/saffron-vastra-share.jpg",
+  url: "/images/og/saffron-vastra-share-brown-woven.jpg",
   width: 1200,
   height: 630,
-  alt: `${BRAND.displayName} hand-embroidered Suzani jacket`,
+  alt: `${BRAND.displayName} brown woven jacket with pink and peach hand embroidery`,
 } as const;
 
 export interface BuildMetadataInput {
