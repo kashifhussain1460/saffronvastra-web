@@ -49,6 +49,8 @@ function CartRow({
   const [sendCoupon, setSendCoupon] = useState(true);
   const [discountPercent, setDiscountPercent] = useState(10);
 
+  const alreadySent = !!cart.recoverySentAt;
+
   const handleSend = async () => {
     setSending(true);
     setError(null);
@@ -91,6 +93,12 @@ function CartRow({
             </span>
           ) : (
             <>
+              {alreadySent && (
+                <span className="inline-flex items-center gap-1 text-xs text-amber-600">
+                  <AlertCircle className="w-3 h-3" />
+                  Sent {new Date(cart.recoverySentAt!).toLocaleDateString("en-IN")}
+                </span>
+              )}
               {/* Coupon toggle */}
               <label className="flex items-center gap-1.5 text-sm text-ink-secondary cursor-pointer select-none">
                 <input
@@ -118,7 +126,7 @@ function CartRow({
                 className="inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover disabled:opacity-50 transition-colors"
               >
                 <Mail className="w-3.5 h-3.5" />
-                {sending ? "Sending…" : "Send Email"}
+                {sending ? "Sending…" : alreadySent ? "Resend" : "Send Email"}
               </button>
             </>
           )}
