@@ -13,9 +13,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     name: `${BRAND.displayName}`,
     supportEmail: `${BRAND.supportEmail}`,
     supportPhone: "+91 92521 29396",
-    address: "S-34 / M-27, Noor Building, Mirza Ismail (M.I.) Road, Jaipur, Rajasthan 302001, India",
+    address: "125, Hameed Nagar, Jaipur, Rajasthan 302001, India",
   },
-  announcement: { enabled: true, text: "Complimentary shipping across India on orders above ₹5,000", link: "" },
+  announcement: { enabled: true, text: "Complimentary free shipping on all orders across India", link: "" },
   shipping: { freeShippingThreshold: 5000, flatFee: 499, deliveryChargesEnabled: true },
   cod: { enabled: true, fee: 0 },
 };

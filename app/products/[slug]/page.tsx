@@ -103,6 +103,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   // No canonical, so a missing product never claims a URL; the same title as the 404 page itself (see notFoundMetadata).
   if (!loaded) return notFoundMetadata();
   const { data, preview } = loaded;
+  // Temporarily unavailable (Draft/Archived) products get a noindex placeholder — not 404, not a full product page.
+  if (data.status === "Unavailable") {
+    return buildMetadata({ title: String(data.title || "Product Unavailable"), description: "This product is temporarily unavailable.", path: `/products/${slug}`, noindex: true });
+  }
   const { title, absoluteTitle } = productTitle(data);
   const description = data.seoDescription || data.shortDescription || truncateAtWord(String(data.description || ""), 155);
   const image = shareImage(data.images || []);
@@ -145,6 +149,18 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const loaded = await loadProduct(slug);
   if (!loaded) notFound();
   const { data, preview } = loaded;
+
+  // Temporarily unavailable (Draft/Archived) — 200 holding page so Google doesn't see a 404.
+  if (data.status === "Unavailable") {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="font-heading text-2xl font-semibold text-ink">{data.title}</p>
+        <p className="text-ink-secondary max-w-sm">This product is temporarily unavailable. We're working on bringing it back — check back soon.</p>
+        <a href="/collections" className="inline-flex items-center min-h-11 px-6 py-2 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors">Browse All Products</a>
+      </div>
+    );
+  }
+
   const publicProduct = isPublic(data, preview);
 
   // shipping charge and free-delivery threshold for the structured data, from the same settings the checkout uses

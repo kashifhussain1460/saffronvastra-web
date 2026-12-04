@@ -84,12 +84,18 @@ export async function generateMetadata({ searchParams }: JournalPageProps): Prom
     };
   }
 
-  // Later pages get their own title and description, so search results never show several identical entries.
+  // Category and page views get unique titles so search results never show several identical entries.
   const n = parseInt(String(page ?? ""), 10);
   const paged = n > 1;
+  const catName = typeof category === "string" && category.trim() ? category.trim() : null;
+  const catLabel = catName ? catName.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : null;
+  const baseTitle = catLabel ? `${catLabel} – The Saffron Journal` : JOURNAL_TITLE;
+  const baseDesc = catLabel
+    ? truncateAtWord(`${catLabel} stories, craft notes and styling from Saffron Vastra. ${JOURNAL_DESCRIPTION}`, 155)
+    : JOURNAL_DESCRIPTION;
   return buildMetadata({
-    title: paged ? `${JOURNAL_TITLE} – Page ${n}` : JOURNAL_TITLE,
-    description: paged ? truncateAtWord(`Page ${n} of the Saffron Journal. ${JOURNAL_DESCRIPTION}`, 155) : JOURNAL_DESCRIPTION,
+    title: paged ? `${baseTitle} – Page ${n}` : baseTitle,
+    description: paged ? truncateAtWord(`Page ${n}. ${baseDesc}`, 155) : baseDesc,
     path: journalPath(category, page),
   });
 }

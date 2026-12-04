@@ -33,8 +33,7 @@ export default function ShippingPolicyPage() {
       summary={{
         title: "At a Glance",
         items: [
-          "Free Shipping across India on orders above ₹5,000",
-          "Calculated Shipping on orders below ₹5,000 at checkout",
+          "Free Shipping on all orders across India",
           "5–7 Working Days: dispatch time from our Jaipur workshop",
           "2–4 Working Days: transit & delivery time post-dispatch",
           "Service Area: Delivery across eligible Indian PIN codes only",
@@ -63,8 +62,7 @@ export default function ShippingPolicyPage() {
           We deliver to serviceable PIN codes across India via reputable national logistics providers.
         </p>
         <ul className={policyList}>
-          <li><strong className={strong}>Orders Above ₹5,000:</strong> Free complimentary standard shipping across India.</li>
-          <li><strong className={strong}>Orders Below ₹5,000:</strong> Shipping charges are calculated based on delivery location and shipment weight, and clearly displayed at checkout before payment.</li>
+          <li><strong className={strong}>Free Standard Shipping:</strong> Complimentary standard shipping on every order across India, regardless of order value.</li>
           <li><strong className={strong}>Cash on Delivery (COD):</strong> Available on eligible PIN codes. COD serviceability and any applicable limit are verified directly during checkout.</li>
         </ul>
       </PolicySection>

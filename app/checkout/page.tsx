@@ -78,6 +78,7 @@ export default function CheckoutPage() {
     discount: number;
     shipping: number;
     codFee: number;
+    gst: number;
     total: number;
     /** the exact total in paise, sent back with the order so a price change in between is caught */
     totalMinor: number;
@@ -122,6 +123,7 @@ export default function CheckoutPage() {
               discount: data.data.discountMinor / 100,
               shipping: data.data.shippingMinor / 100,
               codFee: (data.data.codFeeMinor || 0) / 100,
+              gst: (data.data.taxMinor || 0) / 100,
               total: data.data.totalMinor / 100,
               totalMinor: data.data.totalMinor,
               savings: (data.data.promotionSavingsMinor || 0) / 100,
@@ -935,9 +937,15 @@ export default function CheckoutPage() {
                 <dt className="font-semibold text-ink">Subtotal</dt>
                 <dd className="text-ink">{inr(cartTotal)}</dd>
               </div>
+              {liveQuote && liveQuote.gst > 0 && (
+                <div className="flex justify-between items-center py-2.5">
+                  <dt className="font-semibold text-ink">GST</dt>
+                  <dd className="text-ink">{inr(liveQuote.gst)}</dd>
+                </div>
+              )}
               <div className="flex justify-between items-center py-2.5">
-                <dt className="font-semibold text-ink">Shipping</dt>
-                <dd className="text-ink">{shippingCost === 0 ? <span className="text-success font-semibold">Free</span> : inr(shippingCost)}</dd>
+                <dt className="font-semibold text-ink">Delivery</dt>
+                <dd className="text-success font-semibold">Free</dd>
               </div>
               {codFee > 0 && (
                 <div className="flex justify-between items-center py-2.5">
@@ -962,7 +970,7 @@ export default function CheckoutPage() {
                 <dd className="text-2xl font-medium text-ink">{inr(finalTotal)}</dd>
               </div>
             </dl>
-            <p className="mt-1 text-sm text-ink-muted">Prices in INR, taxes included.</p>
+            <p className="mt-1 text-sm text-ink-muted">Prices in INR. GST charged separately.</p>
 
             <Link
               href="/cart"

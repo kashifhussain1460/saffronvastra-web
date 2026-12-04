@@ -28,6 +28,7 @@ import {
   Menu,
   Undo2,
   X,
+  ShoppingCart,
 } from "lucide-react";
 
 export default function AdminLayout({
@@ -164,6 +165,7 @@ export default function AdminLayout({
     { label: "Collections", href: "/admin/collections", icon: BookOpen },
     { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
     { label: "Returns", href: "/admin/returns", icon: Undo2 },
+    { label: "Abandoned Carts", href: "/admin/abandoned-carts", icon: ShoppingCart },
     { label: "Customers", href: "/admin/customers", icon: Users },
     {
       label: "Marketing",
