@@ -36,6 +36,8 @@ export const INDEXING_ALLOWED = ALLOW_INDEXING ? ALLOW_INDEXING === "true" : pro
 // Used for Organization.sameAs (lib/jsonld) and the X card's site handle (lib/seo).
 const DEFAULT_SAME_AS = [
   "https://www.instagram.com/saffronvastra/",
+  "https://www.facebook.com/profile.php?id=61595872247979",
+  "https://www.pinterest.com/kashifhussain146/",
 ];
 
 export function brandProfiles(): string[] {
