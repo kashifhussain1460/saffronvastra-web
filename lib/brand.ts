@@ -8,7 +8,7 @@ export const BRAND = {
   // the canonical origin (the bare domain only redirects here); lib/site's SITE_URL is the per-environment value
   url: "https://www.saffronvastra.com",
   supportEmail: "support@saffronvastra.com",
-  phone: "+91 82093 43979",
+  phone: "+91 92521 29396",
   address: "S-34 / M-27, Noor Building, Mirza Ismail (M.I.) Road, Jaipur, Rajasthan 302001, India",
   grievanceContact: "Arshad Hussain Naqvi",
 } as const;

@@ -7,7 +7,7 @@ export const FAQ_MARKDOWN = `# Frequently Asked Questions (FAQs)
 
 Welcome to Saffron Vastra! We're here to make your shopping experience simple, transparent and enjoyable. Find answers to common questions about our products, sizes, orders, payments, shipping, returns and customer support.
 
-If you need further assistance, please contact us at **support@saffronvastra.com** or call **+91 82093 43979**.
+If you need further assistance, please contact us at **support@saffronvastra.com** or call **+91 92521 29396**.
 
 ## 1. About Saffron Vastra and Our Products
 
@@ -272,8 +272,8 @@ Where required, submit your request through the marketplace's official process. 
 If your question is not answered here, our team can assist you.
 
 **Email:** support@saffronvastra.com
-**Phone:** +91 82093 43979
-**WhatsApp:** Contact us at +91 82093 43979 through the official WhatsApp channel displayed on our website.
+**Phone:** +91 92521 29396
+**WhatsApp:** Contact us at +91 92521 29396 through the official WhatsApp channel displayed on our website.
 **Contact Form:** Available through our website, where enabled.
 
 **Customer Support Hours:** 10:00 AM–7:00 PM IST (Monday to Saturday).

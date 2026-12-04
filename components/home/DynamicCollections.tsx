@@ -34,6 +34,14 @@ const DEFAULT_COLLECTIONS: CollectionCardData[] = [
     image: "/images/categories/suzani-kimonos-1000.jpg",
     badge: "Flowing Drape",
   },
+  {
+    title: "Suzani Vests",
+    slug: "suzani-waists",
+    description: "Layer up with sleeveless Suzani waistcoats and vests, hand embroidered in velvet and cotton.",
+    cta: "Explore Vests",
+    image: "/images/categories/suzani-vests-1000.jpg",
+    badge: "Easy Layering",
+  },
 ];
 
 interface DynamicCollectionsProps {
@@ -79,12 +87,12 @@ export default function DynamicCollections({ categories }: DynamicCollectionsPro
           </h2>
 
           <p className="mt-4 text-base sm:text-lg text-ink-secondary leading-relaxed font-sans">
-            Explore distinctive jacket and kimono silhouettes featuring the character, expressive motifs, and artistry of Suzani needlework.
+            Explore distinctive jacket, kimono and vest silhouettes featuring the character, expressive motifs, and artistry of Suzani needlework.
           </p>
         </div>
 
-        {/* 2-Card Focused Suzani Showcase Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 max-w-5xl mx-auto">
+        {/* 3-Card Suzani Showcase Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-10 max-w-6xl mx-auto">
           {collections.map((cat) => {
             return (
               <article
@@ -97,7 +105,7 @@ export default function DynamicCollections({ categories }: DynamicCollectionsPro
                     src={cat.image}
                     alt={cat.title}
                     fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
+                    sizes="(max-width: 768px) 100vw, 33vw"
                     className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                   />
                   {/* Subtle Gradient Overlays */}

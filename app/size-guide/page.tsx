@@ -127,7 +127,7 @@ export default function SizeGuidePage() {
               </p>
               <div className="pt-2">
                 <a
-                  href="https://wa.me/918209343979?text=Hello%20Saffron%20Vastra,%20I%20have%20a%20question%20regarding%20unisex%20garment%20sizing."
+                  href="https://wa.me/919252129396?text=Hello%20Saffron%20Vastra,%20I%20have%20a%20question%20regarding%20unisex%20garment%20sizing."
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex min-h-11 items-center gap-2 px-6 bg-surface text-ink text-xs uppercase tracking-[0.08em] font-semibold hover:bg-primary-hover hover:text-on-primary transition-colors rounded-full"

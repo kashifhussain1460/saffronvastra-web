@@ -26,7 +26,7 @@ The website and products are operated by:
 - **Business Address:** S-34 / M-27, Noor Building, Mirza Ismail (M.I.) Road, Jaipur, Rajasthan 302001, India
 - **Website:** https://www.saffronvastra.com
 - **Customer Support Email:** support@saffronvastra.com
-- **Customer Support Phone:** +91 82093 43979
+- **Customer Support Phone:** +91 92521 29396
 - **Grievance Officer:** Arshad Hussain Naqvi
 
 Saffron Vastra is currently not registered under GST. We do not represent ourselves as a GST-registered business or charge GST as a separately identified tax unless our registration status changes and applicable law permits it.
@@ -373,7 +373,7 @@ For questions about an order, product, payment, delivery, return or refund, plea
 **Business:** Saffron Vastra\\
 **Address:** S-34 / M-27, Noor Building, Mirza Ismail (M.I.) Road, Jaipur, Rajasthan 302001, India\\
 **Email:** support@saffronvastra.com\\
-**Phone:** +91 82093 43979
+**Phone:** +91 92521 29396
 
 Please include your order number and a clear description of your concern.
 
@@ -427,7 +427,7 @@ For questions about these Terms & Conditions, orders, products, payments, shippi
 S-34 / M-27, Noor Building, Mirza Ismail (M.I.) Road, Jaipur, Rajasthan 302001, India
 
 **Email:** support@saffronvastra.com\\
-**Phone:** +91 82093 43979\\
+**Phone:** +91 92521 29396\\
 **Website:** https://www.saffronvastra.com
 
 Thank you for choosing Saffron Vastra. We appreciate your trust and are committed to providing clear product information, reliable customer support and a fair shopping experience.
