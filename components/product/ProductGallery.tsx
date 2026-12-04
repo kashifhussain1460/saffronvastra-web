@@ -133,20 +133,17 @@ export default function ProductGallery({ images, alts = [], title, badge, discou
                 className="absolute inset-0 cursor-zoom-in"
                 aria-label={`Open photo ${i + 1} of ${count} in full screen`}
               >
-                {showPhoto(i) && (
                   <Image
                     ref={i === 0 ? firstImgRef : undefined}
                     src={src}
                     alt={altFor(i)}
                     fill
-                    // the first photo is the LCP element: fetched eagerly at high priority; the other slides load lazily
                     priority={i === 0}
                     fetchPriority={i === 0 ? "high" : undefined}
                     loading={i === 0 ? undefined : "lazy"}
                     sizes="(max-width: 767px) 100vw, 50vw"
                     className="object-cover"
                   />
-                )}
               </button>
             </div>
           ))}

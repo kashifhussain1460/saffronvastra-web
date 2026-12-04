@@ -31,13 +31,21 @@ const ALLOW_INDEXING = process.env.ALLOW_INDEXING?.trim();
 export const INDEXING_ALLOWED = ALLOW_INDEXING ? ALLOW_INDEXING === "true" : process.env.VERCEL_ENV === "production";
 
 // The brand's own profiles elsewhere (Instagram, Facebook, Pinterest, Etsy shop, X…), from BRAND_SAME_AS: comma-separated
-// absolute URLs set by the owner. Only http(s) URLs are kept; nothing is listed until the owner provides them.
+// absolute URLs set by the owner. Only http(s) URLs are kept. When the env var is empty, the known live profiles are
+// used so the structured data is correct from the first deploy.
 // Used for Organization.sameAs (lib/jsonld) and the X card's site handle (lib/seo).
+const DEFAULT_SAME_AS = [
+  "https://www.instagram.com/saffronvastra/",
+  "https://www.pinterest.com/saffronvastra/",
+  "https://www.etsy.com/shop/SaffronVastra",
+];
+
 export function brandProfiles(): string[] {
-  return String(process.env.BRAND_SAME_AS || "")
-    .split(",")
-    .map((u) => u.trim())
-    .filter((u) => /^https?:\/\/\S+$/.test(u));
+  const raw = String(process.env.BRAND_SAME_AS || "").trim();
+  const urls = raw
+    ? raw.split(",").map((u) => u.trim()).filter((u) => /^https?:\/\/\S+$/.test(u))
+    : DEFAULT_SAME_AS;
+  return urls;
 }
 
 // "@handle" of the brand's X (Twitter) account when BRAND_SAME_AS lists one, otherwise undefined.

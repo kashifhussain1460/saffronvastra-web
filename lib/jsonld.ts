@@ -94,9 +94,46 @@ export function website(): JsonLdNode {
   };
 }
 
+export const CLOTHING_STORE_ID = `${SITE_URL}/#store`;
+
+// The physical shop in Jaipur. Address, phone and hours are from the owner (confirmed 2026-12-03).
+export function clothingStore(contact?: StoreContact): JsonLdNode {
+  const telephone = String(contact?.supportPhone || BRAND.phone).replace(/[^\d+]/g, "");
+  const sameAs = sameAsProfiles();
+  return {
+    "@type": "ClothingStore",
+    "@id": CLOTHING_STORE_ID,
+    name: BRAND.displayName,
+    url: SITE_URL,
+    ...(telephone ? { telephone } : {}),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "125, Hameed Nagar",
+      addressLocality: "Jaipur",
+      addressRegion: "Rajasthan",
+      postalCode: "302001",
+      addressCountry: "IN",
+    },
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: 26.9124,
+      longitude: 75.7873,
+    },
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      opens: "09:00",
+      closes: "21:00",
+    },
+    image: absoluteUrl(LOGO_PATH),
+    priceRange: "₹₹",
+    ...(sameAs.length ? { sameAs } : {}),
+  };
+}
+
 // Organization and WebSite for every page (root layout).
 export function siteGraph(contact?: StoreContact): JsonLdNode {
-  return graph(organization(contact), website());
+  return graph(organization(contact), website(), clothingStore(contact));
 }
 
 export interface Crumb {

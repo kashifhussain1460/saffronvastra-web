@@ -136,8 +136,8 @@ function productCrumbs(data: any): Crumb[] {
   const category = data.category;
   return [
     { name: "Home", path: "/" },
-    ...(category?.parent?.name && category.parent.slug
-      ? [{ name: category.parent.name, path: `/collections?category=${category.parent.slug}` }]
+    ...(category?.parent?.name
+      ? [{ name: category.parent.name, path: `/collections` }]
       : []),
     ...(category?.name && category.slug ? [{ name: category.name, path: `/collections?category=${category.slug}` }] : []),
     { name: String(data.title || "").trim() },

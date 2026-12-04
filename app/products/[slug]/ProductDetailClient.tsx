@@ -484,7 +484,7 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
       </section>
 
       {/* Related + recently viewed */}
-      <ProductRecommendations currentId={product.id} related={relatedProducts} />
+      <ProductRecommendations currentId={product.id} related={relatedProducts} categoryName={extras?.categoryName} />
 
       <SizeGuideModal isOpen={isSizeGuideOpen} onClose={closeSizeGuide} measurements={extras?.measurements} selectedSize={selectedSize} />
 

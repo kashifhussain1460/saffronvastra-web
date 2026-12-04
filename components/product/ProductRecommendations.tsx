@@ -42,7 +42,7 @@ function ProductRow({ products, listName }: { products: Product[]; listName: str
   );
 }
 
-export default function ProductRecommendations({ currentId, related }: { currentId: string; related: Product[] }) {
+export default function ProductRecommendations({ currentId, related, categoryName }: { currentId: string; related: Product[]; categoryName?: string | null }) {
   const recentIds = useRecentlyViewed(currentId);
   const { products: recentRaw } = useProductsByIds(recentIds);
   const recent = useMemo(() => {
@@ -78,7 +78,7 @@ export default function ProductRecommendations({ currentId, related }: { current
         More products
       </h2>
       <div className="mb-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-2 sm:mb-10">
-        {hasRelated && heading("related", "You May Also Like")}
+        {hasRelated && heading("related", categoryName ? `More ${categoryName}` : "You May Also Like")}
         {hasRecent && heading("recent", "Recently Viewed")}
       </div>
       <ProductRow products={current === "related" ? related : recent} listName={current === "related" ? "Related products" : "Recently viewed"} />

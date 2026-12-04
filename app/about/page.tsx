@@ -238,6 +238,36 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Shop our collections — internal links to categories and best-sellers */}
+      <section className="py-10 md:py-20">
+        <div className={container}>
+          <div className="max-w-3xl mx-auto text-center mb-8 md:mb-12">
+            <h2 className={sectionHeading}>Shop Our Collections</h2>
+            <p className="mt-3 text-base leading-[26px] text-ink-secondary">
+              Every piece is hand-embroidered by our Jaipur artisans and made to order just for you.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-[30px]">
+            <Link href="/collections?category=suzani-jackets" className="group rounded-2xl border border-line p-6 space-y-2 transition-colors hover:border-primary">
+              <h3 className="text-lg leading-6 md:text-xl md:leading-7 font-medium text-ink group-hover:text-primary transition-colors">Suzani Jackets</h3>
+              <p className="text-sm leading-[22px] text-ink-secondary">Structured, waist-to-hip length jackets with dense hand embroidery on cotton velvet and cotton fabrics.</p>
+            </Link>
+            <Link href="/collections?category=suzani-kimonos" className="group rounded-2xl border border-line p-6 space-y-2 transition-colors hover:border-primary">
+              <h3 className="text-lg leading-6 md:text-xl md:leading-7 font-medium text-ink group-hover:text-primary transition-colors">Suzani Kimonos</h3>
+              <p className="text-sm leading-[22px] text-ink-secondary">Long, flowing kimono jackets with open fronts and all-over Suzani threadwork — perfect for layering.</p>
+            </Link>
+            <Link href="/collections?category=suzani-waists" className="group rounded-2xl border border-line p-6 space-y-2 transition-colors hover:border-primary">
+              <h3 className="text-lg leading-6 md:text-xl md:leading-7 font-medium text-ink group-hover:text-primary transition-colors">Suzani Waistcoats &amp; Vests</h3>
+              <p className="text-sm leading-[22px] text-ink-secondary">Sleeveless embroidered waistcoats and vests in velvet — a statement layer for every season.</p>
+            </Link>
+          </div>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/collections?sort=bestselling" className={btnPrimary}>Shop Best Sellers</Link>
+            <Link href="/collections?sort=newest" className={btnOutline}>New Arrivals</Link>
+          </div>
+        </div>
+      </section>
+
       {/* Sustainability */}
       <section id="sustainability" className="scroll-mt-8 xl:scroll-mt-3 py-10 md:py-20">
         <div className={container}>
