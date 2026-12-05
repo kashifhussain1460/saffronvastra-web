@@ -544,6 +544,7 @@ export default function AdminProductsPage() {
                 <th className="p-3.5">Variants</th>
                 <th className="p-3.5">Availability</th>
                 <th className="p-3.5">Status</th>
+                <th className="p-3.5">Created At</th>
                 <th className="p-3.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -551,14 +552,14 @@ export default function AdminProductsPage() {
             <tbody className="divide-y divide-line">
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="p-12 text-center text-ink-muted">
+                  <td colSpan={9} className="p-12 text-center text-ink-muted">
                     <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
                     <p className="font-serif">Retrieving luxury catalog items...</p>
                   </td>
                 </tr>
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-12 text-center text-ink-muted">
+                  <td colSpan={9} className="p-12 text-center text-ink-muted">
                     <Package className="w-8 h-8 mx-auto text-primary mb-2" />
                     <p className="font-serif text-base text-ink">No products found</p>
                     <p className="text-xs mt-1">Try refining your search terms or filters.</p>
@@ -684,6 +685,25 @@ export default function AdminProductsPage() {
                           />
                           {p.status}
                         </span>
+                      </td>
+
+                      {/* Created At */}
+                      <td className="p-3.5 whitespace-nowrap text-ink-secondary">
+                        {p.createdAt
+                          ? new Date(p.createdAt).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "—"}
+                        {p.createdAt && (
+                          <div className="text-[10px] text-ink-muted">
+                            {new Date(p.createdAt).toLocaleTimeString("en-IN", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </div>
+                        )}
                       </td>
 
                       {/* Actions */}
