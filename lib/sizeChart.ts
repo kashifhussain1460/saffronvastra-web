@@ -1,8 +1,6 @@
-// Garment measurements per size, in inches (Product.measurements from the API, or the standard charts below).
-// The standard charts match the backend's defaults (backend/src/modules/catalogue/measurements.ts): common Indian
-// unisex jacket sizing, chest 38/40/42/44 in for S–XL. Keep the two in step.
 export interface MeasurementRow {
   size: string;
+  indianSize?: number;
   fitsChestMin?: number;
   fitsChestMax?: number;
   chest: number;
@@ -13,39 +11,44 @@ export interface MeasurementRow {
 
 export interface ProductMeasurements {
   note?: string;
+  fit?: "Relaxed Fit" | "Regular Fit" | "Slim Fit";
   rows: MeasurementRow[];
 }
 
 export const MEASUREMENT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "Free Size"] as const;
 
 export const STANDARD_NOTE =
-  "Standard measurements for this style. Each piece is hand embroidered and made to order, so measurements can vary by up to 1 inch (2.5 cm).";
+  "Garment measurements (flat lay). Each piece is hand-embroidered and made to order — a tolerance of ±0.5 inch (1.3 cm) is normal.";
 
 export const STANDARD_JACKET: ProductMeasurements = {
   note: STANDARD_NOTE,
+  fit: "Relaxed Fit",
   rows: [
-    { size: "S", fitsChestMin: 34, fitsChestMax: 36, chest: 38, shoulder: 16, sleeve: 23, length: 26 },
-    { size: "M", fitsChestMin: 36, fitsChestMax: 38, chest: 40, shoulder: 16.5, sleeve: 23.5, length: 26.5 },
-    { size: "L", fitsChestMin: 38, fitsChestMax: 40, chest: 42, shoulder: 17, sleeve: 24, length: 27 },
-    { size: "XL", fitsChestMin: 40, fitsChestMax: 42, chest: 44, shoulder: 17.5, sleeve: 24.5, length: 27.5 },
+    { size: "S",  indianSize: 36, fitsChestMin: 34, fitsChestMax: 36, chest: 38, shoulder: 16,   sleeve: 23,   length: 26 },
+    { size: "M",  indianSize: 38, fitsChestMin: 36, fitsChestMax: 38, chest: 40, shoulder: 16.5, sleeve: 23.5, length: 26.5 },
+    { size: "L",  indianSize: 40, fitsChestMin: 38, fitsChestMax: 40, chest: 42, shoulder: 17,   sleeve: 24,   length: 27 },
+    { size: "XL", indianSize: 42, fitsChestMin: 40, fitsChestMax: 42, chest: 44, shoulder: 17.5, sleeve: 24.5, length: 27.5 },
+    { size: "XXL", indianSize: 44, fitsChestMin: 42, fitsChestMax: 44, chest: 46, shoulder: 18,  sleeve: 25,   length: 28 },
     { size: "Free Size", fitsChestMin: 34, fitsChestMax: 42, chest: 46, shoulder: 18, sleeve: 23, length: 28 },
   ],
 };
 
 export const STANDARD_LONG_KIMONO: ProductMeasurements = {
   note: STANDARD_NOTE,
+  fit: "Relaxed Fit",
   rows: [
-    { size: "S", fitsChestMin: 34, fitsChestMax: 36, chest: 42, sleeve: 21, length: 36 },
-    { size: "M", fitsChestMin: 36, fitsChestMax: 38, chest: 44, sleeve: 21, length: 36.5 },
-    { size: "L", fitsChestMin: 38, fitsChestMax: 40, chest: 46, sleeve: 21.5, length: 37 },
-    { size: "XL", fitsChestMin: 40, fitsChestMax: 42, chest: 48, sleeve: 22, length: 37.5 },
+    { size: "S",  indianSize: 36, fitsChestMin: 34, fitsChestMax: 36, chest: 42, sleeve: 21,  length: 36 },
+    { size: "M",  indianSize: 38, fitsChestMin: 36, fitsChestMax: 38, chest: 44, sleeve: 21,  length: 36.5 },
+    { size: "L",  indianSize: 40, fitsChestMin: 38, fitsChestMax: 40, chest: 46, sleeve: 21.5, length: 37 },
+    { size: "XL", indianSize: 42, fitsChestMin: 40, fitsChestMax: 42, chest: 48, sleeve: 22,  length: 37.5 },
+    { size: "XXL", indianSize: 44, fitsChestMin: 42, fitsChestMax: 44, chest: 50, sleeve: 22.5, length: 38 },
     { size: "Free Size", fitsChestMin: 34, fitsChestMax: 42, chest: 48, sleeve: 21, length: 37 },
   ],
 };
 
-// Sleeveless vests and waistcoats: the jacket body (Nehru-jacket proportions) without a sleeve.
 export const STANDARD_VEST: ProductMeasurements = {
   note: STANDARD_NOTE,
+  fit: "Regular Fit",
   rows: STANDARD_JACKET.rows.map(({ sleeve: _sleeve, ...rest }) => rest),
 };
 

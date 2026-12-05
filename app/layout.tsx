@@ -56,6 +56,14 @@ export const metadata: Metadata = {
     "Hand-embroidered Suzani jackets, kimonos and waistcoats in velvet and cotton, made to order by artisans in Jaipur and delivered across India.",
   // no url here: each page sets its own og:url, so a route without one never claims the home URL
   openGraph: { ...BASE_OG, images: [DEFAULT_OG_IMAGE] },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
+  },
   // staging and preview builds must not be indexed even if a crawler ignores robots.txt
   robots: INDEXING_ALLOWED ? undefined : { index: false, follow: false },
   verification: {

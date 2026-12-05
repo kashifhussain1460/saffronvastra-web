@@ -10,17 +10,21 @@ import { measurementRows, STANDARD_JACKET, type ProductMeasurements } from "@/li
 interface SizeGuideModalProps {
   isOpen: boolean;
   onClose: () => void;
-  // this product's garment measurements (from the admin); the standard chart is shown when there are none
   measurements?: ProductMeasurements | null;
-  // the size currently selected on the product page, highlighted in the table
   selectedSize?: string | null;
 }
+
+const HOW_TO_MEASURE = [
+  { label: "Chest", desc: "Measure around the fullest part of your chest, keeping the tape horizontal under your arms." },
+  { label: "Shoulder", desc: "Measure across your back from the edge of one shoulder seam to the other." },
+  { label: "Sleeve", desc: "From shoulder edge, over a slightly bent elbow, down to where you want the cuff." },
+  { label: "Length", desc: "From the shoulder seam near the collar, straight down to your desired hemline." },
+];
 
 export default function SizeGuideModal({ isOpen, onClose, measurements, selectedSize }: SizeGuideModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  // Escape closes, Tab stays inside, focus moves in and back to the trigger, page scroll is locked
   useEffect(() => {
     if (!isOpen) return;
     const trigger = document.activeElement as HTMLElement | null;
@@ -54,6 +58,7 @@ export default function SizeGuideModal({ isOpen, onClose, measurements, selected
   const own = measurementRows(measurements);
   const rows = own.length ? own : STANDARD_JACKET.rows;
   const note = own.length ? measurements?.note : STANDARD_JACKET.note;
+  const fit = own.length ? measurements?.fit : STANDARD_JACKET.fit;
 
   return (
     <div
@@ -63,8 +68,8 @@ export default function SizeGuideModal({ isOpen, onClose, measurements, selected
       aria-label="Size Guide"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div ref={panelRef} className="relative w-full md:max-w-[640px] bg-surface rounded-t-2xl md:rounded-xl shadow-2xl max-h-[85vh] overflow-y-auto p-5 pt-14 sm:p-8 sm:pt-14 md:p-10 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] animate-in slide-in-from-bottom md:slide-in-from-bottom-0">
-        
+      <div ref={panelRef} className="relative w-full md:max-w-[680px] bg-surface rounded-t-2xl md:rounded-xl shadow-2xl max-h-[85vh] overflow-y-auto p-5 pt-14 sm:p-8 sm:pt-14 md:p-10 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] animate-in slide-in-from-bottom md:slide-in-from-bottom-0">
+
         {/* Close Button */}
         <button
           ref={closeRef}
@@ -77,45 +82,66 @@ export default function SizeGuideModal({ isOpen, onClose, measurements, selected
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-2.5 mb-2">
+        <div className="flex items-center gap-2.5 mb-1">
           <Ruler className="w-5 h-5 text-ink" />
           <h2 className="text-xl md:text-2xl text-ink font-medium">
-            {BRAND.displayName} Unisex Size Guide
+            Size Guide
           </h2>
         </div>
-        <p className="text-sm text-ink-secondary mb-6 leading-relaxed">
-          Our jackets and kimonos feature a relaxed, versatile unisex fit designed to look effortless on all genders. Measure yourself around the fullest points for your ideal fit.
+        <p className="text-sm text-ink-secondary mb-5 leading-relaxed">
+          {BRAND.displayName} &mdash; Handcrafted Embroidered Jackets &amp; Kimonos
         </p>
 
+        {/* Size Chart Table */}
         <MeasurementsTable
           rows={rows}
-          caption={own.length ? "Measurements for this piece" : "Standard unisex garment measurements"}
+          caption={own.length ? "Measurements for this piece" : "Standard garment measurements"}
           note={note}
+          fit={fit}
           highlightSize={selectedSize}
         />
-        <p className="mt-3 text-xs text-ink-secondary">
-          Pick the size whose &quot;Fits chest&quot; range includes your body chest measurement.{" "}
-          <Link href="/size-guide" className="underline underline-offset-2 text-ink hover:text-primary-hover">
-            How to measure
-          </Link>
-        </p>
 
-        {/* Custom Tailoring & Fit Note */}
-        <div className="mt-6 p-4 bg-surface-muted rounded-lg text-sm text-ink-secondary space-y-2">
-          <div>
-            <p className="font-medium text-ink text-xs uppercase tracking-wider">Unisex Fit Advice</p>
-            <p className="text-xs text-ink-secondary mt-0.5">
-              Men typically fit true-to-size. Women looking for a closer tailored fit may select one size down, or stay true-to-size for an effortless relaxed drape.
+        {/* Size selection tip */}
+        <div className="mt-4 p-3 bg-surface-muted rounded-lg">
+          <p className="text-xs text-ink-secondary leading-relaxed">
+            <strong className="text-ink">How to choose:</strong> Measure your body chest and pick the size whose &ldquo;To Fit Chest&rdquo; range includes your measurement. If between two sizes, go one size up for a relaxed fit or one size down for a closer fit.
+          </p>
+        </div>
+
+        {/* How to Measure */}
+        <div className="mt-5">
+          <p className="text-xs font-semibold text-ink uppercase tracking-wider mb-2.5">How to Measure</p>
+          <div className="grid grid-cols-2 gap-2">
+            {HOW_TO_MEASURE.map((m) => (
+              <div key={m.label} className="p-2.5 bg-surface-muted rounded-lg">
+                <p className="text-xs font-semibold text-ink">{m.label}</p>
+                <p className="text-[11px] text-ink-secondary leading-snug mt-0.5">{m.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Fit Advice + Custom Sizing */}
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="p-3 bg-surface-muted rounded-lg">
+            <p className="text-xs font-semibold text-ink">Unisex Fit</p>
+            <p className="text-[11px] text-ink-secondary leading-snug mt-0.5">
+              Men: fits true-to-size. Women: order your regular size for a relaxed drape, or size down for a tailored profile.
             </p>
           </div>
-          <div className="pt-2 border-t border-line/60">
-            <p className="font-medium text-ink">Need Custom Sizing?</p>
-            <p className="leading-relaxed text-xs text-ink-secondary">
-              Because our pieces are made to order, custom sleeve length, shoulder width, or body length can be requested at checkout at no extra charge.
+          <div className="p-3 bg-surface-muted rounded-lg">
+            <p className="text-xs font-semibold text-ink">Free Custom Sizing</p>
+            <p className="text-[11px] text-ink-secondary leading-snug mt-0.5">
+              Made to order — request custom sleeve, shoulder, or body length at checkout at no extra charge.
             </p>
           </div>
         </div>
 
+        <p className="mt-4 text-center">
+          <Link href="/size-guide" className="text-xs underline underline-offset-2 text-ink-secondary hover:text-primary-hover">
+            View full size guide with measurement instructions
+          </Link>
+        </p>
       </div>
     </div>
   );
