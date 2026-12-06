@@ -125,8 +125,27 @@ export default function ShopView({
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
 
-  // Until the catalogue has loaded, the server's page stands in for the listing, as long as it is the page asked for.
-  const serverPage = loadState === "loading" && initialPage && listingKey(initialPage.query) === listingKey(query) ? initialPage : null;
+  // The server's page only ever applied the category filter and page number (see loadListingPage in
+  // app/collections/page.tsx) — every other facet, the price range, "sale only" and any non-default sort
+  // are applied in the browser once the full catalogue has loaded. Standing in with the server's page while
+  // one of those is set would show the wrong (unfiltered/unsorted) count and products until the load finishes.
+  const serverFilteredOnly =
+    filters.collection.length === 0 &&
+    filters.availability.length === 0 &&
+    filters.size.length === 0 &&
+    filters.colour.length === 0 &&
+    filters.material.length === 0 &&
+    filters.embroidery.length === 0 &&
+    !filters.sale &&
+    filters.min === null &&
+    filters.max === null &&
+    sort === "featured";
+  // Until the catalogue has loaded, the server's page stands in for the listing, as long as it is the page
+  // asked for and nothing beyond what the server itself filtered on is set.
+  const serverPage =
+    loadState === "loading" && initialPage && serverFilteredOnly && listingKey(initialPage.query) === listingKey(query)
+      ? initialPage
+      : null;
   const viewState = serverPage ? "ready" : loadState;
   const shownItems = serverPage ? serverPage.items : pageItems;
   const shownCount = serverPage ? serverPage.total : filtered.length;
