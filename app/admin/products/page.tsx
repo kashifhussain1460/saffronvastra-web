@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { previewHref } from "@/lib/preview";
@@ -86,6 +86,9 @@ export default function AdminProductsPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const importFileRef = useRef<HTMLInputElement>(null);
 
   const showNotification = (msg: string) => {
     setActionNotice(msg);
@@ -243,6 +246,152 @@ export default function AdminProductsPage() {
     }
   };
 
+  // Exports every product matching the current search/category/collection/status filters
+  // (not just the current page) as a single JSON file with each product's complete
+  // configuration: every field, every image URL, every variant, category and collections.
+  // Pulled one by one from the admin detail endpoint so inactive variants, collections and
+  // SEO/measurement fields are all included (the list endpoint trims those for the table view).
+  const handleExportJson = async () => {
+    setIsExporting(true);
+    setActionError("");
+    try {
+      const ids: string[] = [];
+      let page = 1;
+      let hasMore = true;
+      while (hasMore) {
+        const params = new URLSearchParams();
+        params.set("page", page.toString());
+        params.set("limit", "50");
+        if (searchQuery.trim()) params.set("search", searchQuery.trim());
+        if (selectedCategory !== "all") params.set("category", selectedCategory);
+        if (selectedCollection !== "all") params.set("collection", selectedCollection);
+        if (selectedStatus === "deleted") {
+          params.set("status", "all");
+          params.set("deleted", "only");
+        } else if (selectedStatus !== "all") params.set("status", selectedStatus);
+        else params.set("status", "all");
+
+        const res = await fetch(`/api/v1/products?${params.toString()}`, { credentials: "include" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items: ProductItem[] = Array.isArray(data.items) ? data.items : [];
+        ids.push(...items.map((p) => p.id));
+        hasMore = Boolean(data.pagination?.hasMore);
+        page += 1;
+      }
+
+      const full: any[] = [];
+      for (const id of ids) {
+        const res = await fetch(`/api/v1/admin/products/${id}`, { credentials: "include" });
+        if (!res.ok) continue;
+        const body = await res.json().catch(() => null);
+        if (body?.data) full.push(body.data);
+      }
+
+      const blob = new Blob([JSON.stringify(full, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `saffron-vastra-products-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showNotification(`Product catalog exported as JSON (${full.length} products)`);
+    } catch (err) {
+      console.warn("Export JSON failed:", err);
+      setActionError("Could not export the product catalog. Check your connection and try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Imports products from a JSON file in the export format above. Each product is recreated
+  // through the normal admin create-product endpoint (same validation as the UI form), so a
+  // slug that already exists is reported as skipped rather than silently overwritten.
+  const handleImportJsonFile = async (file: File) => {
+    setIsImporting(true);
+    setActionError("");
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const items: any[] = Array.isArray(parsed) ? parsed : [parsed];
+      if (items.length === 0) throw new Error("The file has no products to import");
+
+      let created = 0;
+      let skipped = 0;
+      const failures: string[] = [];
+
+      for (const p of items) {
+        const payload = {
+          title: p.title,
+          slug: p.slug,
+          description: p.description,
+          material: p.material,
+          embroidery: p.embroidery,
+          careInstructions: p.careInstructions,
+          shortDescription: p.shortDescription,
+          brand: p.brand,
+          productType: p.productType,
+          seoTitle: p.seoTitle,
+          seoDescription: p.seoDescription,
+          focusKeywords: p.focusKeywords,
+          displayOrder: p.displayOrder,
+          basePriceMinor: p.basePriceMinor,
+          comparePriceMinor: p.comparePriceMinor,
+          availabilityMode: p.availabilityMode,
+          leadTimeDays: p.leadTimeDays,
+          status: p.status,
+          isFeatured: p.isFeatured,
+          isBestseller: p.isBestseller,
+          isNewArrival: p.isNewArrival,
+          categoryId: p.category?.id || p.categoryId,
+          measurements: p.measurements,
+          images: (p.images || [])
+            .slice()
+            .sort((a: any, b: any) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+            .map((img: any) => ({ url: img.url, altText: img.altText })),
+          variants: (p.variants || []).map((v: any) => ({
+            size: v.size,
+            colourName: v.colourName,
+            colourHex: v.colourHex,
+            priceOverrideMinor: v.priceOverrideMinor,
+          })),
+          collectionIds: (p.collections || []).map((c: any) => c.collectionId || c.id).filter(Boolean),
+        };
+
+        try {
+          const res = await fetch(`/api/v1/admin/products`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (res.ok) {
+            created++;
+          } else if (res.status === 409) {
+            skipped++;
+          } else {
+            const body = await res.json().catch(() => null);
+            failures.push(`${p.title || p.slug || "(untitled)"}: ${body?.message || `HTTP ${res.status}`}`);
+          }
+        } catch {
+          failures.push(`${p.title || p.slug || "(untitled)"}: network error`);
+        }
+      }
+
+      showNotification(`Import finished: ${created} created, ${skipped} skipped (already exist)${failures.length ? `, ${failures.length} failed` : ""}`);
+      if (failures.length) setActionError(`Some products failed to import: ${failures.slice(0, 5).join(" | ")}${failures.length > 5 ? ` (+${failures.length - 5} more)` : ""}`);
+      fetchProducts();
+    } catch (err: any) {
+      console.warn("Import JSON failed:", err);
+      setActionError(err?.message === "Unexpected token" ? "That file is not valid JSON." : "Could not import the file. Make sure it is a product export JSON file.");
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   const toggleSelectAll = () => {
     if (selectedIds.length === products.length) {
       setSelectedIds([]);
@@ -296,12 +445,34 @@ export default function AdminProductsPage() {
           </Link>
 
           <button
-            onClick={() => showNotification("Product CSV catalog exported")}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-surface border border-line rounded-md text-xs font-semibold text-ink hover:bg-ink/5 transition-colors shadow-2xs"
-            aria-label="Export Catalog CSV"
+            onClick={handleExportJson}
+            disabled={isExporting}
+            className="inline-flex items-center gap-2 px-3.5 py-2 bg-surface border border-line rounded-md text-xs font-semibold text-ink hover:bg-ink/5 transition-colors shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed"
+            aria-label="Export Catalog JSON"
           >
             <Download className="w-3.5 h-3.5 text-ink-secondary" />
-            <span>Export CSV</span>
+            <span>{isExporting ? "Exporting…" : "Export JSON"}</span>
+          </button>
+
+          <input
+            ref={importFileRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleImportJsonFile(file);
+              e.target.value = "";
+            }}
+          />
+          <button
+            onClick={() => importFileRef.current?.click()}
+            disabled={isImporting}
+            className="inline-flex items-center gap-2 px-3.5 py-2 bg-surface border border-line rounded-md text-xs font-semibold text-ink hover:bg-ink/5 transition-colors shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed"
+            aria-label="Import Catalog JSON"
+          >
+            <Upload className="w-3.5 h-3.5 text-accent" />
+            <span>{isImporting ? "Importing…" : "Import JSON"}</span>
           </button>
 
           <Link

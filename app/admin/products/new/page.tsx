@@ -1517,7 +1517,9 @@ function AdminNewProductWizard() {
                   className="w-full px-3 py-2 bg-canvas border border-line rounded-md text-xs focus:outline-none focus:border-primary"
                 />
                 <FieldError id="display-order-error" message={errors.displayOrder} />
-                <p className="text-[10px] text-ink-muted mt-1">Lower number appears first in listings.</p>
+                <p className="text-[10px] text-ink-muted mt-1">
+                  Listings always show the newest product first; this only breaks ties between products created at the same moment.
+                </p>
               </div>
             </div>
 
