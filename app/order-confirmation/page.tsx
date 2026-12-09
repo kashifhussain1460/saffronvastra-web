@@ -385,7 +385,7 @@ function OrderConfirmationContent() {
                 <div className="flex justify-between py-2.5"><dt className="text-ink-secondary">Subtotal</dt><dd className="text-ink">{inr(order.subtotal)}</dd></div>
                 <div className="flex justify-between py-2.5"><dt className="text-ink-secondary">Shipping</dt><dd className="text-ink">{order.shipping === 0 ? "Free" : inr(order.shipping)}</dd></div>
                 {order.discount > 0 && <div className="flex justify-between py-2.5"><dt className="text-ink-secondary">Discount</dt><dd className="text-success font-semibold">-{inr(order.discount)}</dd></div>}
-                {order.tax > 0 && <div className="flex justify-between py-2.5"><dt className="text-ink-secondary">Tax</dt><dd className="text-ink">{inr(order.tax)}</dd></div>}
+                {order.tax > 0 && <div className="flex justify-between py-2.5"><dt className="text-ink-secondary">GST</dt><dd className="text-ink">{inr(order.tax)}</dd></div>}
                 <div className="flex justify-between items-baseline mt-2 pt-4 border-t border-dashed border-line-strong/50">
                   <dt className="text-lg font-medium text-ink">Total</dt>
                   <dd className="text-2xl font-semibold text-ink">{inr(order.total)}</dd>

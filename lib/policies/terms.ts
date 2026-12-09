@@ -28,8 +28,7 @@ The website and products are operated by:
 - **Customer Support Email:** support@saffronvastra.com
 - **Customer Support Phone:** +91 92521 29396
 - **Grievance Officer:** Arshad Hussain Naqvi
-
-Saffron Vastra is currently not registered under GST. We do not represent ourselves as a GST-registered business or charge GST as a separately identified tax unless our registration status changes and applicable law permits it.
+- **GSTIN:** 08BBXPN4854Q1ZD
 
 ## 2. Eligibility to Use Our Website
 
@@ -88,7 +87,7 @@ Unless expressly stated otherwise:
 - Any applicable charges will be displayed or communicated before the order is finalised.
 - We will not impose undisclosed charges after an order has been placed without the customer's agreement or another lawful basis.
 
-Saffron Vastra is currently not GST registered. Any change in our tax registration status will be reflected in our business practices and invoices as required by law.
+Saffron Vastra is registered under GST (GSTIN 08BBXPN4854Q1ZD). Prices shown on product pages do not include GST. GST is added at checkout at the rate that applies to each item under Indian GST law, worked out on the price after any discount, and is shown separately before you pay and on your tax invoice.
 
 If a genuine pricing or listing error is discovered, we may contact the customer to explain the error and offer cancellation with a refund where appropriate. We will not unilaterally increase the agreed price of a confirmed order without the customer's consent.
 

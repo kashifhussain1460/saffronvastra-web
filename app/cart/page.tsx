@@ -326,7 +326,7 @@ export default function CartPage() {
                     <dd className="text-2xl font-medium text-ink">{inr(finalTotal)}</dd>
                   </div>
                 </dl>
-                <p className="mt-1 text-sm text-ink-muted">Prices in INR, taxes included.</p>
+                <p className="mt-1 text-sm text-ink-muted">Prices in INR. GST is added at checkout.</p>
 
                 <div className="hidden md:block mt-5">
                   <Link

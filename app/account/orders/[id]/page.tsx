@@ -1,6 +1,6 @@
 "use client";
 
-import { BRAND_NAME_UPPER } from "@/lib/brand";
+import { BRAND, BRAND_NAME_UPPER, gstBreakdown } from "@/lib/brand";
 import React, { useState, useEffect, useRef, useCallback, use } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -79,6 +79,8 @@ interface OrderDetailData {
   shipping: number;
   discount: number;
   tax: number;
+  /** GST as it appears on the invoice: CGST + SGST or IGST, in rupees. */
+  taxLines: { label: string; amount: number }[];
   total: number;
   recipient: {
     name: string;
@@ -152,6 +154,7 @@ function mapOrder(o: any, fallbackNumber: string): OrderDetailData {
     shipping,
     discount,
     tax,
+    taxLines: gstBreakdown(o.taxMinor || 0, addr.state).map((l) => ({ label: l.label, amount: l.amountMinor / 100 })),
     total,
     recipient: {
       name: addr.fullName || addr.name || "",
@@ -651,7 +654,7 @@ export default function OrderDetailPage({ params }: { params?: Promise<{ id: str
                     </div>
                   )}
                   <div className="flex items-center justify-between gap-4">
-                    <span>Tax (GST Included)</span>
+                    <span>GST</span>
                     <span className="font-medium text-ink">{money(order.tax)}</span>
                   </div>
                   <div className="pt-3 border-t border-line flex items-center justify-between gap-4">
@@ -794,8 +797,8 @@ export default function OrderDetailPage({ params }: { params?: Promise<{ id: str
             <div>
               <p className="font-heading text-xl font-semibold tracking-wide text-ink">{BRAND_NAME_UPPER}</p>
               <p className="text-xs text-ink-muted tracking-widest uppercase mt-0.5">Handcrafted Clothing &amp; Traditional Embroidery</p>
-              <p className="text-sm text-ink-muted mt-2">125, Hameed Nagar, Jaipur, Rajasthan 302001, India</p>
-              <p className="text-sm text-ink-muted font-mono">GSTIN: 08AAECS9281M1ZK</p>
+              <p className="text-sm text-ink-muted mt-2">{BRAND.address}</p>
+              <p className="text-sm text-ink-muted font-mono">GSTIN: {BRAND.gstin}</p>
             </div>
             <div className="sm:text-right">
               <span className="inline-block px-3 py-1 rounded bg-surface-muted text-ink text-xs font-bold uppercase tracking-wider">Tax Invoice</span>
@@ -860,10 +863,12 @@ export default function OrderDetailPage({ params }: { params?: Promise<{ id: str
                 <span>Discount:</span>
                 <span className="font-mono text-success">- {money(order.discount)}</span>
               </div>
-              <div className="flex justify-between text-ink-secondary">
-                <span>Integrated GST (12% incl.):</span>
-                <span className="font-mono">Included</span>
-              </div>
+              {order.taxLines.map((line) => (
+                <div key={line.label} className="flex justify-between text-ink-secondary">
+                  <span>{line.label}:</span>
+                  <span className="font-mono">{money(line.amount)}</span>
+                </div>
+              ))}
               <div className="flex justify-between text-ink-secondary">
                 <span>Shipping:</span>
                 <span className="font-mono">{money(order.shipping)}</span>
