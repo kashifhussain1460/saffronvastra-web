@@ -70,6 +70,7 @@ const FIELD_STEP: Record<string, number> = {
   price: 3,
   compare: 3,
   colours: 3,
+  optionLabel: 3,
   sizes: 3,
   prices: 3,
   images: 4,
@@ -173,6 +174,10 @@ function AdminNewProductWizard() {
       ? [{ id: "c1", name: "", hex: "#6B1F1F" }]
       : [{ id: "c1", name: DEFAULT_COLOUR.name as string, hex: DEFAULT_COLOUR.hex as string }]
   );
+  // Versions (for example "Embroidery": High / Medium / Low). The versions are the colour rows above (their names are
+  // stored as the variants' colours, see backend productOptions.ts), so every selected size is created once per version.
+  const [versionsOn, setVersionsOn] = useState(false);
+  const [optionLabel, setOptionLabel] = useState("Embroidery");
   const [sizeOptions, setSizeOptions] = useState<Record<string, boolean>>({
     S: false,
     M: false,
@@ -191,7 +196,8 @@ function AdminNewProductWizard() {
   const [measureNote, setMeasureNote] = useState("");
 
   // STEP 4 STATE: Images (uploaded through the media API)
-  const [uploadedImages, setUploadedImages] = useState<{ id: string; src: string }[]>([]);
+  // option: the version a photo shows ("" = every version)
+  const [uploadedImages, setUploadedImages] = useState<{ id: string; src: string; option?: string }[]>([]);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [imageError, setImageError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -266,7 +272,11 @@ function AdminNewProductWizard() {
           }
           const linked: string[] = (p.collections || []).map((c: any) => c.collectionId);
           setSelectedCollections(cols.filter((c) => linked.includes(c.id)).map((c) => c.title));
-          setUploadedImages((p.images || []).map((img: any) => ({ id: img.id, src: img.url })));
+          setUploadedImages((p.images || []).map((img: any) => ({ id: img.id, src: img.url, option: img.optionValue || "" })));
+          if (p.optionLabel) {
+            setVersionsOn(true);
+            setOptionLabel(p.optionLabel);
+          }
           const activeVariants = (p.variants || []).filter((v: any) => v.status === "Active");
           const colours = new Map<string, { id: string; name: string; hex: string }>();
           activeVariants.forEach((v: any) => {
@@ -347,7 +357,13 @@ function AdminNewProductWizard() {
     }
 
     // The colour editor is hidden while colour variants are off, so its errors could not be fixed; skip them.
-    if (COLOUR_VARIANTS_ENABLED) {
+    // Versions use the same rows, edited in the versions panel.
+    if (versionsOn) {
+      const names = colourVariants.map((c) => c.name.trim().toLowerCase());
+      if (!optionLabel.trim()) e.optionLabel = "Name the choice, for example Embroidery";
+      if (colourVariants.length < 2 || names.some((n) => !n)) e.colours = "Add at least two versions and give each one a name";
+      else if (new Set(names).size !== names.length) e.colours = "Each version needs a different name";
+    } else if (COLOUR_VARIANTS_ENABLED) {
       const names = colourVariants.map((c) => c.name.trim().toLowerCase());
       if (colourVariants.length === 0 || names.some((n) => !n)) e.colours = "Add at least one colour and give each colour a name";
       else if (new Set(names).size !== names.length) e.colours = "Colour names must be unique";
@@ -418,7 +434,51 @@ function AdminNewProductWizard() {
   };
   // With colours off the preview is per size only, unless an older product being edited still has several
   // colours: then the colour column stays so its rows (and per-variant prices) can be told apart.
-  const showColourColumn = COLOUR_VARIANTS_ENABLED || colourVariants.length > 1;
+  const showColourColumn = COLOUR_VARIANTS_ENABLED || versionsOn || colourVariants.length > 1;
+
+  // ---------------------------------------------------------------------
+  // Versions
+  // ---------------------------------------------------------------------
+  const DEFAULT_VERSIONS = ["High Embroidery", "Medium Embroidery", "Low Embroidery"];
+  const turnVersionsOn = () => {
+    setVersionsOn(true);
+    if (!optionLabel.trim()) setOptionLabel("Embroidery");
+    // a product with only the default colour starts with the three embroidery levels
+    if (colourVariants.length <= 1) {
+      setColourVariants(DEFAULT_VERSIONS.map((name, i) => ({ id: `v${Date.now()}-${i}`, name, hex: DEFAULT_COLOUR.hex })));
+    }
+  };
+  const turnVersionsOff = () => {
+    setVersionsOn(false);
+    setColourVariants([{ id: "c1", name: DEFAULT_COLOUR.name, hex: DEFAULT_COLOUR.hex }]);
+    setUploadedImages((prev) => prev.map((img) => ({ ...img, option: "" })));
+    setVariantPrices({});
+    setPriceType("same");
+  };
+  // Photos and prices follow a version when it is renamed.
+  const renameVersion = (id: string, name: string) => {
+    const old = colourVariants.find((c) => c.id === id)?.name ?? "";
+    setColourVariants(colourVariants.map((c) => (c.id === id ? { ...c, name } : c)));
+    if (!old) return;
+    setUploadedImages((prev) => prev.map((img) => (img.option === old ? { ...img, option: name } : img)));
+    const oldKey = `${old.trim().toLowerCase()}|`;
+    setVariantPrices((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) => (k.startsWith(oldKey) ? [priceKey(name, k.slice(oldKey.length)), v] : [k, v]))));
+  };
+  const addVersion = () => setColourVariants([...colourVariants, { id: `v${Date.now()}`, name: "", hex: DEFAULT_COLOUR.hex }]);
+  const removeVersion = (id: string) => {
+    if (colourVariants.length <= 2) return;
+    const gone = colourVariants.find((c) => c.id === id)?.name ?? "";
+    setColourVariants(colourVariants.filter((c) => c.id !== id));
+    setUploadedImages((prev) => prev.map((img) => (gone && img.option === gone ? { ...img, option: "" } : img)));
+  };
+  // One price per version, kept as the per-size prices of that version (every size, so a size ticked later has it too).
+  const versionPrice = (name: string) => variantPrices[priceKey(name, selectedSizes[0] ?? SIZE_KEYS[0])] ?? "";
+  const setVersionPrice = (name: string, value: string) => {
+    setVariantPrices((prev) => ({ ...prev, ...Object.fromEntries(SIZE_KEYS.map((size) => [priceKey(name, size), value])) }));
+    setPriceType("different");
+  };
+  const setImageOption = (id: string, option: string) =>
+    setUploadedImages((prev) => prev.map((img) => (img.id === id ? { ...img, option } : img)));
 
   const handleAddColour = () => {
     setColourVariants([...colourVariants, { id: `c${Date.now()}`, name: "", hex: "#D4AF37" }]);
@@ -631,7 +691,7 @@ function AdminNewProductWizard() {
         return {
           size,
           colourName: col.name.trim(),
-          colourHex: col.hex,
+          colourHex: versionsOn ? DEFAULT_COLOUR.hex : col.hex,
           priceOverrideMinor: override && override.trim() !== "" ? Math.round(Number(override) * 100) : null,
         };
       })
@@ -663,7 +723,13 @@ function AdminNewProductWizard() {
       isNewArrival,
       categoryId: resolvedCategoryId,
       collectionIds: collectionsData.filter((c) => selectedCollections.includes(c.title)).map((c) => c.id),
-      images: uploadedImages.map((img) => ({ url: img.src, altText: productName.trim() })),
+      images: uploadedImages.map((img) => ({
+        url: img.src,
+        altText: productName.trim(),
+        optionValue: versionsOn && img.option?.trim() ? img.option.trim() : null,
+      })),
+      // the name of the product's versions (e.g. "Embroidery"); null = an ordinary product chosen by size only
+      optionLabel: versionsOn ? optionLabel.trim() : null,
       variants,
     };
   };
@@ -1612,6 +1678,97 @@ function AdminNewProductWizard() {
               </p>
             </div>
 
+            {/* Versions: a piece sold in versions, e.g. Embroidery: High / Medium / Low (while colour variants are off) */}
+            {!COLOUR_VARIANTS_ENABLED && (
+              <div className="rounded-xl border border-line bg-canvas p-4 sm:p-5 space-y-3 text-xs" data-testid="versions-panel">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={versionsOn}
+                    onChange={(e) => (e.target.checked ? turnVersionsOn() : turnVersionsOff())}
+                    className="mt-0.5 accent-primary"
+                    data-testid="versions-toggle"
+                  />
+                  <span>
+                    <span className="font-semibold text-ink block">This piece comes in versions</span>
+                    <span className="text-[11px] text-ink-muted">
+                      For example embroidery level: High, Medium and Low. Each version gets every size below, can have its own price,
+                      and its own photos (step 4). Shoppers pick the version first, then the size.
+                    </span>
+                  </span>
+                </label>
+                {versionsOn && (
+                  <div className="space-y-4 pl-6">
+                    <div>
+                      <label htmlFor="option-label" className="font-semibold text-ink block mb-1">
+                        What the choice is called <span className="text-primary">*</span>
+                      </label>
+                      <input
+                        id="option-label"
+                        value={optionLabel}
+                        onChange={(e) => setOptionLabel(e.target.value)}
+                        maxLength={40}
+                        placeholder="Embroidery"
+                        aria-invalid={Boolean(errors.optionLabel)}
+                        className="w-64 px-3 py-2 bg-canvas border border-line rounded-md text-xs focus:outline-none focus:border-primary"
+                      />
+                      <p className="text-[11px] text-ink-muted mt-1">Shown on the product page above the versions, e.g. “Embroidery: High Embroidery”.</p>
+                      <FieldError id="option-label-error" message={errors.optionLabel} />
+                    </div>
+                    <div className="space-y-2">
+                      <span className="font-semibold text-ink block">
+                        Versions <span className="text-primary">*</span>
+                      </span>
+                      {colourVariants.map((c, i) => (
+                        <div key={c.id} className="flex flex-wrap items-center gap-2" data-testid="version-row">
+                          <input
+                            value={c.name}
+                            onChange={(e) => renameVersion(c.id, e.target.value)}
+                            maxLength={60}
+                            placeholder={`Version ${i + 1}`}
+                            aria-label={`Version ${i + 1} name`}
+                            className="w-56 px-3 py-2 bg-canvas border border-line rounded-md text-xs focus:outline-none focus:border-primary"
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            inputMode="decimal"
+                            value={versionPrice(c.name)}
+                            onChange={(e) => setVersionPrice(c.name, e.target.value)}
+                            placeholder={basePrice ? `₹${basePrice} (base price)` : "Base price"}
+                            aria-label={`Price for ${c.name.trim() || `version ${i + 1}`}`}
+                            className="w-44 px-3 py-2 bg-canvas border border-line rounded-md text-xs focus:outline-none focus:border-primary"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeVersion(c.id)}
+                            disabled={colourVariants.length <= 2}
+                            aria-label={`Remove version ${c.name.trim() || i + 1}`}
+                            className="p-2 text-ink-muted hover:text-error rounded-md disabled:opacity-30 disabled:hover:text-ink-muted"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                      <FieldError id="colours-error" message={errors.colours} />
+                      <button
+                        type="button"
+                        onClick={addVersion}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-primary text-primary rounded-md text-xs font-semibold hover:bg-warning-bg/50"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add a version</span>
+                      </button>
+                      <p className="text-[11px] text-ink-muted">
+                        Leave a price empty to use the base price. Shop lists and cards show the base price, so set it to the lowest version&apos;s price.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 text-xs">
               {/* Colour Variants — TEMPORARILY HIDDEN while COLOUR_VARIANTS_ENABLED is false (lib/features.ts). */}
               {COLOUR_VARIANTS_ENABLED && (
@@ -1815,7 +1972,7 @@ function AdminNewProductWizard() {
                 <thead className="bg-canvas text-ink-muted border-b border-line">
                   <tr>
                     <th className="p-3.5 font-semibold text-ink">SKU</th>
-                    {showColourColumn && <th className="p-3.5 font-semibold text-ink">Colour</th>}
+                    {showColourColumn && <th className="p-3.5 font-semibold text-ink">{versionsOn ? optionLabel.trim() || "Version" : "Colour"}</th>}
                     <th className="p-3.5 font-semibold text-ink">Size</th>
                     <th className="p-3.5 font-semibold text-ink">Price</th>
                   </tr>
@@ -1830,7 +1987,7 @@ function AdminNewProductWizard() {
                           {showColourColumn && (
                             <td className="p-3.5">
                               <div className="flex items-center gap-2">
-                                <span className="w-3 h-3 rounded-full border border-ink/10" style={{ backgroundColor: c.hex }} />
+                                {!versionsOn && <span className="w-3 h-3 rounded-full border border-ink/10" style={{ backgroundColor: c.hex }} />}
                                 <span>{c.name.trim()}</span>
                               </div>
                             </td>
@@ -2090,12 +2247,16 @@ function AdminNewProductWizard() {
                 <p className="text-[11px] text-ink-muted italic">No images uploaded yet.</p>
               )}
 
+              {versionsOn && uploadedImages.length > 0 && (
+                <p className="text-[11px] text-ink-muted">
+                  Choose which version each photo shows. Photos left on “All versions” appear for every version; a version&apos;s own photos
+                  come first on its product page.
+                </p>
+              )}
               <div className="grid grid-cols-3 gap-3">
                 {uploadedImages.map((img, idx) => (
-                  <div
-                    key={img.id}
-                    className="relative h-44 rounded-lg overflow-hidden border border-line bg-canvas"
-                  >
+                  <div key={img.id} className="space-y-1.5">
+                  <div className="relative h-44 rounded-lg overflow-hidden border border-line bg-canvas">
                     <Image
                       src={img.src}
                       alt={`Product Photo ${idx + 1}`}
@@ -2109,6 +2270,7 @@ function AdminNewProductWizard() {
                         Cover
                       </span>
                     )}
+
 
                     <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1">
                       {idx > 0 ? (
@@ -2132,6 +2294,26 @@ function AdminNewProductWizard() {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                  </div>
+                  {/* the version this photo shows, under the photo */}
+                  {versionsOn && (
+                    <select
+                      value={img.option || ""}
+                      onChange={(e) => setImageOption(img.id, e.target.value)}
+                      aria-label={`Version shown in photo ${idx + 1}`}
+                      data-testid="image-version"
+                      className="w-full rounded-md border border-line bg-canvas px-2 py-1.5 text-[11px] font-semibold text-ink focus:outline-none focus:border-primary"
+                    >
+                      <option value="">All versions</option>
+                      {colourVariants
+                        .filter((c) => c.name.trim())
+                        .map((c) => (
+                          <option key={c.id} value={c.name}>
+                            {c.name.trim()}
+                          </option>
+                        ))}
+                    </select>
+                  )}
                   </div>
                 ))}
               </div>
@@ -2441,7 +2623,9 @@ function AdminNewProductWizard() {
               <h3 className="font-serif text-xl text-ink">Product Ready to Launch</h3>
               <p className="text-xs text-ink-muted mt-1">
                 &quot;{productName}&quot; is ready to be published to {BRAND.name} storefront with{" "}
-                {COLOUR_VARIANTS_ENABLED
+                {versionsOn
+                  ? `${colourVariants.length} versions in ${selectedSizes.length} size${selectedSizes.length === 1 ? "" : "s"}`
+                  : COLOUR_VARIANTS_ENABLED
                   ? `${colourVariants.length} colour variants`
                   : `${selectedSizes.length} size variant${selectedSizes.length === 1 ? "" : "s"}`}{" "}
                 and lead time of {productionLeadTime}.

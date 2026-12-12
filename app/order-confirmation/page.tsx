@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import PageTitle from "@/components/checkout/PageTitle";
 import PaymentStatusPanel, { usePaymentStatus } from "@/components/checkout/PaymentStatusPanel";
-import { COLOUR_VARIANTS_ENABLED } from "@/lib/features";
+import { lineOptionText } from "@/lib/features";
 import { gaPurchaseOnce, type GaItem } from "@/lib/gtag";
 import { CheckCircle2, ArrowRight, Download, MapPin, CreditCard, ExternalLink, Check, Hash, CalendarDays, Package, Wallet, LifeBuoy } from "lucide-react";
 
@@ -37,7 +37,7 @@ function normalizeOrder(raw: any, defaultOrderId: string) {
         images: [it.productImage || "/images/brand/saffronvastra-mark.png"],
       },
       size: it.size || "",
-      color: { name: it.colour || "" },
+      color: { name: it.colour || "", ...(it.optionLabel ? { label: String(it.optionLabel) } : {}) } as { name: string; label?: string },
       quantity,
       unitPrice: it.unitPriceMinor ? it.unitPriceMinor / 100 : it.lineTotalMinor ? it.lineTotalMinor / (100 * quantity) : 0,
     };
@@ -360,7 +360,7 @@ function OrderConfirmationContent() {
                     <p className="text-base font-medium text-ink line-clamp-2">{item.product.title}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {item.size && <span className={chip}>Size {item.size}</span>}
-                      {COLOUR_VARIANTS_ENABLED && item.color?.name && <span className={chip}>{item.color.name}</span>}
+                      {lineOptionText(item.color?.name, item.color?.label) && <span className={chip}>{lineOptionText(item.color?.name, item.color?.label)}</span>}
                       <span className={chip}>Qty {item.quantity}</span>
                     </div>
                   </div>

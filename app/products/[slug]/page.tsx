@@ -178,6 +178,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       colourName: v.colourName ?? null,
       colourHex: v.colourHex ?? null,
       status: v.status ?? null,
+      // the variant's own price (sale applied by the API) and, during a sale, its regular price
+      priceOverrideMinor: typeof v.priceOverrideMinor === "number" ? v.priceOverrideMinor : null,
+      originalPriceOverrideMinor: typeof v.originalPriceOverrideMinor === "number" ? v.originalPriceOverrideMinor : null,
     })),
     imageAlts: (data.images ?? []).map((i: any) => (typeof i === "string" ? "" : i.altText || "")),
     material: data.material ?? null,

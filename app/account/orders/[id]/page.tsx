@@ -26,7 +26,7 @@ import RequestDialog from "@/components/orders/RequestDialog";
 import RequestTimeline from "@/components/orders/RequestTimeline";
 import { OrderPayment, OrderRequestData, isOpenRequest, providerLabel } from "@/components/orders/shared";
 import { StatusBadge } from "@/components/account/OrdersTable";
-import { COLOUR_VARIANTS_ENABLED } from "@/lib/features";
+import { lineOptionText } from "@/lib/features";
 import {
   btnPrimary,
   btnSmall,
@@ -44,6 +44,8 @@ interface OrderItemDetail {
   image: string;
   size: string;
   color: string;
+  /** set when the line is a product version: the name of the choice (e.g. "Embroidery") */
+  optionLabel?: string;
   quantity: number;
   price: number;
 }
@@ -120,6 +122,7 @@ function mapOrder(o: any, fallbackNumber: string): OrderDetailData {
     image: it.productImage || "/images/brand/saffronvastra-mark.png",
     size: it.size || "",
     color: it.colour || "",
+    optionLabel: it.optionLabel || undefined,
     quantity: it.quantity || 1,
     price: (it.unitPriceMinor || 0) / 100,
   }));
@@ -606,7 +609,7 @@ export default function OrderDetailPage({ params }: { params?: Promise<{ id: str
                             <p className="text-base font-medium text-ink line-clamp-2">{item.title}</p>
                           )}
                           <p className="mt-0.5 text-sm text-ink-secondary">
-                            {[item.size && `Size: ${item.size}`, COLOUR_VARIANTS_ENABLED && item.color && `Colour: ${item.color}`, `Qty: ${item.quantity}`]
+                            {[item.size && `Size: ${item.size}`, item.optionLabel ? lineOptionText(item.color, item.optionLabel) : lineOptionText(item.color) && `Colour: ${item.color}`, `Qty: ${item.quantity}`]
                               .filter(Boolean)
                               .join(" • ")}
                           </p>

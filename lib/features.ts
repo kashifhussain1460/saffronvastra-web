@@ -13,5 +13,15 @@
  */
 export const COLOUR_VARIANTS_ENABLED = false;
 
+/**
+ * What a cart or order line says about its variant besides the size: a product version always shows with its name
+ * ("Embroidery: High Embroidery"); a plain colour only while colour variants are on. null = nothing to show.
+ */
+export function lineOptionText(name?: string | null, label?: string | null): string | null {
+  if (label && name) return `${label}: ${name}`;
+  if (COLOUR_VARIANTS_ENABLED && name) return name;
+  return null;
+}
+
 /** Colour used for new variants while colour variants are off (matches the API default). */
 export const DEFAULT_COLOUR = { name: "Standard", hex: "#1A1A1A" } as const;

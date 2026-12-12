@@ -92,6 +92,16 @@ export async function GET(): Promise<Response> {
     const unavailable = p.availabilityMode === "Unavailable";
     const variants: any[] = (p.variants || []).filter((v: any) => v?.sku && (!v.status || v.status === "Active"));
     const rows = variants.length ? variants : [{ sku: p.id, size: null }];
+    // A product sold in versions (e.g. "Embroidery": High / Medium / Low) keeps each version in the variant's colour
+    // name: each row is that version (pattern) and size, with the version's own photos first.
+    const optionLabel = typeof p.optionLabel === "string" && p.optionLabel.trim() ? p.optionLabel.trim() : null;
+    const imagesFor = (version: string | null | undefined): string[] => {
+      if (!optionLabel || !version) return images;
+      const own = (p.images || []).filter((i: any) => typeof i === "object" && i?.optionValue === version);
+      const shared = (p.images || []).filter((i: any) => typeof i === "string" || !i?.optionValue);
+      const list = [...own, ...shared].map((i: any) => absoluteUrl(typeof i === "string" ? i : i?.url)).filter(Boolean) as string[];
+      return list.length ? list : images;
+    };
 
     for (const v of rows) {
       const price = typeof v.priceOverrideMinor === "number" ? v.priceOverrideMinor / 100 : basePrice;
@@ -104,17 +114,20 @@ export async function GET(): Promise<Response> {
           ? `<g:sale_price_effective_date>${xml(`${p.promotion.startsAt}/${p.promotion.endsAt}`)}</g:sale_price_effective_date>`
           : "";
       const free = shipping.deliveryChargesEnabled === false || !shipping.flatFee || price >= shipping.freeShippingThreshold;
-      const colour = v.colourName && v.colourName !== "Standard" ? v.colourName : "";
+      const version = optionLabel && v.colourName ? v.colourName : "";
+      const colour = !optionLabel && v.colourName && v.colourName !== "Standard" ? v.colourName : "";
+      const rowImages = imagesFor(version);
+      const rowTitle = version ? `${title} – ${version}` : title;
       entries.push(
         [
           "<item>",
           `<g:id>${xml(v.sku)}</g:id>`,
           `<g:item_group_id>${xml(p.id)}</g:item_group_id>`,
-          `<g:title>${xml(v.size ? `${title} – Size ${v.size}` : title)}</g:title>`,
+          `<g:title>${xml(v.size ? `${rowTitle} – Size ${v.size}` : rowTitle)}</g:title>`,
           `<g:description>${xml(description)}</g:description>`,
           `<g:link>${xml(link)}</g:link>`,
-          `<g:image_link>${xml(images[0])}</g:image_link>`,
-          ...images.slice(1, 11).map((u) => `<g:additional_image_link>${xml(u)}</g:additional_image_link>`),
+          `<g:image_link>${xml(rowImages[0])}</g:image_link>`,
+          ...rowImages.slice(1, 11).map((u) => `<g:additional_image_link>${xml(u)}</g:additional_image_link>`),
           `<g:availability>${unavailable ? "out_of_stock" : "in_stock"}</g:availability>`,
           // the higher "compare at" price is the regular price; the shop price is then the sale price
           onSale ? `<g:price>${money(regular)}</g:price><g:sale_price>${money(price)}</g:sale_price>${saleWindow}` : `<g:price>${money(price)}</g:price>`,
@@ -128,6 +141,7 @@ export async function GET(): Promise<Response> {
           "<g:age_group>adult</g:age_group>",
           v.size ? `<g:size>${xml(v.size)}</g:size>` : "",
           colour ? `<g:color>${xml(colour)}</g:color>` : "",
+          version ? `<g:pattern>${xml(version)}</g:pattern>` : "",
           material ? `<g:material>${xml(material)}</g:material>` : "",
           `<g:shipping><g:country>IN</g:country><g:price>${money(free ? 0 : shipping.flatFee)}</g:price>` +
             `<g:min_handling_time>${HANDLING_DAYS.min}</g:min_handling_time><g:max_handling_time>${Math.max(HANDLING_DAYS.max, Number(p.leadTimeDays) || 0)}</g:max_handling_time>` +

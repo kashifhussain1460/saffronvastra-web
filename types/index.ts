@@ -4,6 +4,11 @@ export interface ProductColor {
   name: string;
   hex: string;
   image?: string;
+  /**
+   * Set when this is a product version rather than a colour: the name of the choice, e.g. "Embroidery" (then `name`
+   * is the version, e.g. "High Embroidery"). Lines show "Embroidery: High Embroidery".
+   */
+  label?: string;
 }
 
 export type AvailabilityMode = 'Made to Order' | 'Available to Order' | 'Unavailable';
@@ -31,6 +36,10 @@ export interface Product {
   badges?: ('BESTSELLER' | 'NEW' | 'LIMITED')[];
   sizes: Size[];
   colors: ProductColor[];
+  /** A product sold in versions (e.g. "Embroidery"): the name of the choice. Its versions are `colors`. */
+  optionLabel?: string;
+  /** The version each photo in `images` shows (same order); null = every version. Only set with optionLabel. */
+  imageOptions?: (string | null)[];
   availabilityMode: AvailabilityMode;
   fabric: 'Velvet' | 'Cotton' | 'Silk' | 'Linen';
   embroideryStyle: 'Floral' | 'Nature' | 'Traditional' | 'Minimal';

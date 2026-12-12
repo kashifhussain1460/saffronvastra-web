@@ -17,6 +17,9 @@ interface Variant {
   size: string;
   colourName: string | null;
   colourHex: string | null;
+  /** the variant's own price (sale applied by the API) and its regular price during a sale */
+  priceOverrideMinor?: number | null;
+  originalPriceOverrideMinor?: number | null;
 }
 
 /**
@@ -44,6 +47,9 @@ export default function QuickView({
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [imageIdx, setImageIdx] = useState(0);
+  // A product sold in versions (e.g. "Embroidery"): its name, and the version each photo shows.
+  const [optionLabel, setOptionLabel] = useState<string | null>(null);
+  const [imageTags, setImageTags] = useState<(string | null)[]>([]);
 
   useEffect(() => setMounted(true), []);
 
@@ -59,6 +65,9 @@ export default function QuickView({
         if (cancelled) return;
         const vs: Variant[] = (body?.data?.variants || []).filter((v: any) => v && v.id && v.size && (!v.status || v.status === "Active"));
         setVariants(vs);
+        const label = typeof body?.data?.optionLabel === "string" && body.data.optionLabel.trim() ? body.data.optionLabel.trim() : null;
+        setOptionLabel(label);
+        setImageTags(label && Array.isArray(body?.data?.images) ? body.data.images.map((i: any) => (i && typeof i === "object" && i.optionValue) || null) : []);
         const colours = Array.from(new Set(vs.map((v) => v.colourName || "")));
         setColour(colours.length === 1 ? colours[0] : null);
         const sizes = Array.from(new Set(vs.map((v) => v.size)));
@@ -79,25 +88,44 @@ export default function QuickView({
   const sizes = useMemo(() => Array.from(new Set(variants.map((v) => v.size))), [variants]);
   // While colour variants are off (lib/features.ts) only the size is chosen: any active variant of that
   // size is used, so the cart still receives a variant that really exists.
+  // A product sold in versions picks its version like a colour, whatever the colour switch says.
+  const versions = Boolean(optionLabel) && colours.length > 1;
+  const pick = COLOUR_VARIANTS_ENABLED || versions;
   const sizeAvailable = (s: string) =>
-    variants.some((v) => v.size === s && (!COLOUR_VARIANTS_ENABLED || colour === null || (v.colourName || "") === colour));
-  const chosen = COLOUR_VARIANTS_ENABLED
+    variants.some((v) => v.size === s && (!pick || colour === null || (v.colourName || "") === colour));
+  const chosen = pick
     ? variants.find((v) => v.size === size && (v.colourName || "") === (colour ?? "")) || null
     : variants.find((v) => v.size === size) || null;
-  const needsColour = COLOUR_VARIANTS_ENABLED && colours.length > 1 && colour === null;
+  const needsColour = pick && colours.length > 1 && colour === null;
+  // the chosen version's price, when it has its own
+  const priced = versions ? chosen ?? variants.find((v) => (v.colourName || "") === colour && typeof v.priceOverrideMinor === "number") ?? null : null;
+  const shownPrice = priced && typeof priced.priceOverrideMinor === "number" ? Math.round(priced.priceOverrideMinor / 100) : product.price;
+  const regular =
+    priced && typeof priced.originalPriceOverrideMinor === "number" ? Math.round(priced.originalPriceOverrideMinor / 100) : product.compareAtPrice;
+  const shownCompare = regular && regular > shownPrice ? regular : undefined;
   const needsSize = size === null || (size !== null && !sizeAvailable(size));
 
   if (!open || !mounted) return null;
 
-  const images = product.images.length ? product.images : ["/images/brand/saffronvastra-mark.png"];
+  const allImages = product.images.length ? product.images : ["/images/brand/saffronvastra-mark.png"];
+  // a version's own photos first, then the shared ones
+  const images =
+    versions && colour && imageTags.length === allImages.length
+      ? (() => {
+          const own = allImages.filter((_, i) => imageTags[i] === colour);
+          const shared = allImages.filter((_, i) => !imageTags[i]);
+          return own.length + shared.length ? [...own, ...shared] : allImages;
+        })()
+      : allImages;
   const isFav = isInWishlist(product.id);
   const titleId = `qv-title-${product.id}`;
 
   const handleAdd = () => {
     if (!chosen) return;
-    const colourObj: ProductColor =
-      product.colors.find((c) => c.name === chosen.colourName) || { name: chosen.colourName || "Standard", hex: chosen.colourHex || "" };
-    addToCart(product, chosen.size as Size, colourObj, qty);
+    const found = product.colors.find((c) => c.name === chosen.colourName) || { name: chosen.colourName || "Standard", hex: chosen.colourHex || "" };
+    const colourObj: ProductColor = versions && optionLabel ? { ...found, label: optionLabel } : found;
+    // a version goes into the cart with its own price and photo
+    addToCart(versions ? { ...product, price: shownPrice, compareAtPrice: shownCompare, images } : product, chosen.size as Size, colourObj, qty);
     onClose();
   };
 
@@ -155,7 +183,7 @@ export default function QuickView({
               <h2 id={titleId} className="text-xl font-medium leading-snug text-ink sm:text-2xl">
                 {product.title}
               </h2>
-              <PriceTag price={product.price} compareAtPrice={product.compareAtPrice} comparePosition="before" size="md" className="mt-2" />
+              <PriceTag price={shownPrice} compareAtPrice={shownCompare} comparePosition="before" size="md" className="mt-2" />
               <p className="mt-1 text-sm text-ink-muted">
                 {product.availabilityMode} &middot; ships in {product.leadTime}
               </p>
@@ -183,25 +211,29 @@ export default function QuickView({
             )}
             {state === "ready" && variants.length > 0 && (
               <div className="space-y-5">
-                {/* Colour picker — TEMPORARILY HIDDEN while COLOUR_VARIANTS_ENABLED is false (lib/features.ts). */}
-                {COLOUR_VARIANTS_ENABLED && colours.length > 0 && colours.some((c) => c.name) && (
+                {/* Colour picker — TEMPORARILY HIDDEN while COLOUR_VARIANTS_ENABLED is false (lib/features.ts).
+                    A product sold in versions always shows its versions here, under the product's own name for them. */}
+                {(COLOUR_VARIANTS_ENABLED || versions) && colours.length > 0 && colours.some((c) => c.name) && (
                   <fieldset>
                     <legend className="mb-2 text-sm text-ink">
-                      Colour: <span className="font-semibold">{colour || "Select"}</span>
+                      {versions ? optionLabel : "Colour"}: <span className="font-semibold">{colour || "Select"}</span>
                     </legend>
                     <div className="flex flex-wrap gap-2">
                       {colours.map((c) => (
                         <button
                           key={c.name}
                           type="button"
-                          onClick={() => setColour(c.name)}
+                          onClick={() => {
+                            setColour(c.name);
+                            setImageIdx(0);
+                          }}
                           aria-pressed={colour === c.name}
-                          aria-label={`Colour ${c.name || "Standard"}`}
+                          aria-label={versions ? c.name : `Colour ${c.name || "Standard"}`}
                           className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3 text-sm transition-colors md:min-h-[38px] ${
                             colour === c.name ? "border-ink text-ink" : "border-line text-ink-secondary hover:border-ink"
                           }`}
                         >
-                          {c.hex && <span className="h-5 w-5 rounded-full border border-line" style={{ backgroundColor: c.hex }} />}
+                          {c.hex && !versions && <span className="h-5 w-5 rounded-full border border-line" style={{ backgroundColor: c.hex }} />}
                           {c.name || "Standard"}
                         </button>
                       ))}
@@ -222,7 +254,7 @@ export default function QuickView({
                           disabled={!ok}
                           onClick={() => setSize(s)}
                           aria-pressed={size === s}
-                          aria-label={`Size ${s}${ok ? "" : COLOUR_VARIANTS_ENABLED ? " (not available in this colour)" : " (not available)"}`}
+                          aria-label={`Size ${s}${ok ? "" : versions ? ` (not available in ${colour})` : COLOUR_VARIANTS_ENABLED ? " (not available in this colour)" : " (not available)"}`}
                           className={`grid h-11 min-w-11 place-items-center rounded-full border px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:border-line disabled:text-ink-muted disabled:line-through ${
                             size === s && ok ? "border-ink bg-primary text-on-primary" : "border-line text-ink hover:border-ink"
                           }`}
@@ -255,7 +287,7 @@ export default function QuickView({
                   <Check className="h-4 w-4" aria-hidden="true" /> Add to cart
                 </>
               ) : needsColour ? (
-                "Select a colour"
+                versions && optionLabel ? `Select the ${optionLabel.toLowerCase()}` : "Select a colour"
               ) : needsSize ? (
                 "Select a size"
               ) : (

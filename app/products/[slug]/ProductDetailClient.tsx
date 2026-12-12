@@ -12,7 +12,7 @@ import PriceTag from "@/components/ui/PriceTag";
 import SizeGuideModal from "@/components/product/SizeGuideModal";
 import type { ProductMeasurements } from "@/lib/sizeChart";
 import ProductGallery from "@/components/product/ProductGallery";
-import VariantSelector, { PdpVariant, sizeAvailable, colorAvailable } from "@/components/product/VariantSelector";
+import VariantSelector, { PdpVariant, sizeAvailable, colorAvailable, defaultVersion } from "@/components/product/VariantSelector";
 import QuantitySelector from "@/components/product/QuantitySelector";
 import ProductTabs, { PdpTab, SpecRow } from "@/components/product/ProductTabs";
 import StickyAddToCart from "@/components/product/StickyAddToCart";
@@ -56,17 +56,38 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
   const { addToCart, toggleWishlist, isInWishlist, closeCart } = useStore();
   const variants = useMemo(() => extras?.variants ?? [], [extras]);
 
-  // The gallery shows this product's own photographs only.
-  const galleryImages = product.images.length > 0 ? product.images : ["/images/brand/saffronvastra-mark.png"];
+  // A product sold in versions (for example "Embroidery": High / Medium / Low, stored as its colours). The shopper
+  // picks the version first; it decides the photographs, the sizes on offer and the price. The "Medium" version starts
+  // selected when the product has one (else the first that can be ordered), so the page opens on real photos and a
+  // real price.
+  const optionLabel = product.optionLabel && product.colors.length > 1 ? product.optionLabel : undefined;
+  const chooseColour = COLOUR_VARIANTS_ENABLED || Boolean(optionLabel);
 
-  const firstAvailableColor = product.colors.length === 1 && colorAvailable(variants, product.colors[0].name) ? product.colors[0] : null;
+  const firstAvailableColor = optionLabel
+    ? defaultVersion(product.colors, variants)
+    : product.colors.length === 1 && colorAvailable(variants, product.colors[0].name)
+      ? product.colors[0]
+      : null;
   const [selectedColor, setSelectedColor] = useState<ProductColor | null>(firstAvailableColor);
   const [selectedSize, setSelectedSize] = useState<Size | null>(
     product.sizes.length === 1 &&
-      sizeAvailable(variants, product.sizes[0], COLOUR_VARIANTS_ENABLED ? firstAvailableColor?.name : undefined)
+      sizeAvailable(variants, product.sizes[0], chooseColour ? firstAvailableColor?.name : undefined)
       ? product.sizes[0]
       : null
   );
+
+  // The gallery shows this product's own photographs: for a version, its own photos first, then the shared ones.
+  const { galleryImages, galleryAlts } = useMemo(() => {
+    const all = product.images.length > 0 ? product.images : ["/images/brand/saffronvastra-mark.png"];
+    const alts = extras?.imageAlts;
+    const tags = product.imageOptions;
+    if (!optionLabel || !tags || !selectedColor) return { galleryImages: all, galleryAlts: alts };
+    const index = all.map((_, i) => i);
+    const own = index.filter((i) => tags[i] === selectedColor.name);
+    const shared = index.filter((i) => !tags[i]);
+    const pick = own.length + shared.length > 0 ? [...own, ...shared] : index;
+    return { galleryImages: pick.map((i) => all[i]), galleryAlts: alts ? pick.map((i) => alts[i] ?? "") : undefined };
+  }, [product.images, product.imageOptions, extras?.imageAlts, optionLabel, selectedColor]);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<PdpTab>("description");
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
@@ -94,21 +115,19 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
 
   const isFavorited = isInWishlist(product.id);
   const unavailable = product.availabilityMode === "Unavailable";
-  const hasCompare = !!product.compareAtPrice && product.compareAtPrice > product.price;
-  const discount = hasCompare ? Math.round((1 - product.price / product.compareAtPrice!) * 100) : 0;
 
   // While colour variants are off (lib/features.ts) the shopper only picks a size; the colour is the one
   // that size is stocked in (the first active variant of that size), so the cart still gets a real variant.
   const activeColor = useMemo<ProductColor | null>(() => {
-    if (COLOUR_VARIANTS_ENABLED) return selectedColor;
+    if (chooseColour) return selectedColor;
     if (!selectedSize) return null;
     const v = variants.find((x) => x.size === selectedSize && (!x.status || x.status === "Active"));
     const name = v ? v.colourName || "Standard" : product.colors[0]?.name;
     if (!name) return null;
     return product.colors.find((c) => c.name === name) || { name, hex: v?.colourHex || "" };
-  }, [selectedColor, selectedSize, variants, product.colors]);
-  // Colour used to filter sizes: none while colours are off (every stocked size is selectable).
-  const sizeFilterColor = COLOUR_VARIANTS_ENABLED ? selectedColor?.name : undefined;
+  }, [chooseColour, selectedColor, selectedSize, variants, product.colors]);
+  // Colour (or version) used to filter sizes: none while colours are off (every stocked size is selectable).
+  const sizeFilterColor = chooseColour ? selectedColor?.name : undefined;
 
   const selectedVariant = useMemo(
     () =>
@@ -116,6 +135,27 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
         ? variants.find((v) => v.size === selectedSize && (!activeColor || (v.colourName || "Standard") === activeColor.name))
         : undefined,
     [variants, selectedSize, activeColor]
+  );
+
+  // The price on show: a version with its own price shows that price (the API has already applied any sale to it, and
+  // sends the regular price alongside); everything else shows the product price as before.
+  const shown = useMemo(() => {
+    const plain = { price: product.price, compareAtPrice: product.compareAtPrice };
+    if (!optionLabel) return plain;
+    const live = (v: PdpVariant) => !v.status || v.status === "Active";
+    const v =
+      selectedVariant ?? variants.find((x) => live(x) && (x.colourName || "Standard") === selectedColor?.name && typeof x.priceOverrideMinor === "number");
+    if (!v || typeof v.priceOverrideMinor !== "number") return plain;
+    const price = Math.round(v.priceOverrideMinor / 100);
+    const regular = typeof v.originalPriceOverrideMinor === "number" ? Math.round(v.originalPriceOverrideMinor / 100) : product.compareAtPrice;
+    return { price, compareAtPrice: regular && regular > price ? regular : undefined };
+  }, [optionLabel, selectedVariant, variants, selectedColor, product.price, product.compareAtPrice]);
+  const hasCompare = !!shown.compareAtPrice && shown.compareAtPrice > shown.price;
+  const discount = hasCompare ? Math.round((1 - shown.price / shown.compareAtPrice!) * 100) : 0;
+  // What goes into the cart line straight away (the server then confirms it): this version's price and photo.
+  const cartProduct = useMemo(
+    () => (optionLabel ? { ...product, price: shown.price, compareAtPrice: shown.compareAtPrice, images: galleryImages } : product),
+    [optionLabel, product, shown, galleryImages]
   );
 
   const handleColorChange = (c: ProductColor) => {
@@ -131,9 +171,9 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
   /** Checks the required options; on failure shows the message and moves the user to the option. */
   const validate = (): { size: Size; color: ProductColor } | null => {
     // With colours off there is no colour control to point at; the colour follows the size.
-    const missingColor = COLOUR_VARIANTS_ENABLED && !selectedColor;
+    const missingColor = chooseColour && !selectedColor;
     const missingSize = !selectedSize;
-    setColorError(missingColor ? "Please select a colour." : "");
+    setColorError(missingColor ? (optionLabel ? `Please choose the ${optionLabel.toLowerCase()}.` : "Please select a colour.") : "");
     setSizeError(missingSize ? "Please select a size." : "");
     if (missingColor || missingSize || !activeColor) {
       const target = missingColor ? colorGroupRef.current : sizeGroupRef.current;
@@ -148,7 +188,7 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
     if (unavailable) return;
     const picked = validate();
     if (!picked) return;
-    addToCart(product, picked.size, picked.color, quantity);
+    addToCart(cartProduct, picked.size, picked.color, quantity);
     setAddedToast(true);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setAddedToast(false), 2000);
@@ -158,7 +198,7 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
     if (unavailable) return;
     const picked = validate();
     if (!picked) return;
-    addToCart(product, picked.size, picked.color, quantity);
+    addToCart(cartProduct, picked.size, picked.color, quantity);
     closeCart();
     router.push("/checkout");
   };
@@ -196,9 +236,11 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
   const specs: SpecRow[] = [
     ...(extras?.material ? [{ label: "Material", value: extras.material }] : []),
     ...(extras?.embroidery ? [{ label: "Embroidery", value: extras.embroidery }] : []),
-    ...(COLOUR_VARIANTS_ENABLED
-      ? [{ label: product.colors.length > 1 ? "Colours" : "Colour", value: product.colors.map((c) => c.name).join(", ") }]
-      : []),
+    ...(optionLabel
+      ? [{ label: optionLabel, value: product.colors.map((c) => c.name).join(", ") }]
+      : COLOUR_VARIANTS_ENABLED
+        ? [{ label: product.colors.length > 1 ? "Colours" : "Colour", value: product.colors.map((c) => c.name).join(", ") }]
+        : []),
     { label: "Sizes", value: product.sizes.join(", ") },
     { label: "Availability", value: product.availabilityMode },
     { label: "Production lead time", value: leadTimeText },
@@ -218,7 +260,7 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
   const summaryText = product.subtitle || truncateAtWord(product.description, 600);
   // eyebrow: the stored collection, else the category (never the mapper's placeholder collection)
   const eyebrow = extras ? extras.collectionName || extras.categoryName || "" : categoryLabel;
-  const stickySummary = [COLOUR_VARIANTS_ENABLED ? selectedColor?.name : null, selectedSize].filter(Boolean).join(", ");
+  const stickySummary = [chooseColour ? selectedColor?.name : null, selectedSize].filter(Boolean).join(", ");
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -267,8 +309,9 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 md:gap-[30px] xl:gap-[45px]">
           <div className="md:sticky md:top-24">
             <ProductGallery
+              key={optionLabel ? selectedColor?.name ?? "" : "all"}
               images={galleryImages}
-              alts={extras?.imageAlts}
+              alts={galleryAlts}
               title={product.title}
               badge={product.badges?.[0]}
               discountLabel={discount > 0 ? `-${discount}%` : undefined}
@@ -307,8 +350,8 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <PriceTag
-                  price={product.price}
-                  compareAtPrice={product.compareAtPrice}
+                  price={shown.price}
+                  compareAtPrice={shown.compareAtPrice}
                   size="lg"
                   showDiscount={false}
                   className="text-2xl"
@@ -342,6 +385,7 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
                 colorError={colorError}
                 sizeGroupRef={sizeGroupRef}
                 colorGroupRef={colorGroupRef}
+                optionLabel={optionLabel}
               />
 
               <div className="space-y-2.5">
@@ -368,7 +412,7 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
                       </>
                     ) : (
                       <>
-                        Add to Cart <span aria-hidden="true">-</span> ₹{(product.price * quantity).toLocaleString("en-IN")}
+                        Add to Cart <span aria-hidden="true">-</span> ₹{(shown.price * quantity).toLocaleString("en-IN")}
                       </>
                     )}
                   </button>
@@ -492,8 +536,8 @@ export default function ProductDetailClient({ product, relatedProducts, extras }
         watchRef={ctaRowRef}
         image={galleryImages[0]}
         title={product.title}
-        price={product.price}
-        compareAtPrice={product.compareAtPrice}
+        price={shown.price}
+        compareAtPrice={shown.compareAtPrice}
         summary={stickySummary}
         sizes={product.sizes}
         selectedSize={selectedSize}

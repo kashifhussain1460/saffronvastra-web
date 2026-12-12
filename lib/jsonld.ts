@@ -267,7 +267,16 @@ export function product(data: any, shipping?: ShippingRules, reviews: PublicRevi
   const availability = AVAILABILITY[data.availabilityMode];
   const variants: any[] = (data.variants || []).filter((v: any) => v?.sku && v?.size && (!v.status || v.status === "Active"));
   const material = materialName(data.material);
-  const color = colourName(variants);
+  // A product sold in versions (e.g. "Embroidery": High / Medium / Low) keeps each version in the variant's colour
+  // name: it varies by pattern as well as size, and has no single colour.
+  const optionLabel = typeof data.optionLabel === "string" && data.optionLabel.trim() ? data.optionLabel.trim() : null;
+  const color = optionLabel ? undefined : colourName(variants);
+  const versionImages = (version: string) => {
+    const own = (data.images || []).filter((i: any) => typeof i === "object" && i?.optionValue === version);
+    const shared = (data.images || []).filter((i: any) => typeof i === "string" || !i?.optionValue);
+    const list = [...own, ...shared].map((i: any) => absoluteUrl(typeof i === "string" ? i : i?.url)).filter(Boolean);
+    return list.length ? list : images;
+  };
   const brand = { "@type": "Brand", name: brandName(data.brand) };
 
   // The struck-through "compare at" price the product page shows next to a lower price (the same pair the Merchant
@@ -310,14 +319,15 @@ export function product(data: any, shipping?: ShippingRules, reviews: PublicRevi
           name: data.title,
           url,
           productGroupID: data.id || data.slug,
-          variesBy: ["https://schema.org/size"],
+          variesBy: optionLabel ? ["https://schema.org/size", "https://schema.org/pattern"] : ["https://schema.org/size"],
           ...shared,
           hasVariant: variants.map((v) => ({
             "@type": "Product",
-            name: `${data.title} – Size ${v.size}`,
+            name: optionLabel && v.colourName ? `${data.title} – ${v.colourName}, Size ${v.size}` : `${data.title} – Size ${v.size}`,
             sku: v.sku,
             size: v.size,
             ...shared,
+            ...(optionLabel && v.colourName ? { pattern: v.colourName, image: versionImages(v.colourName) } : {}),
             offers: offer(typeof v.priceOverrideMinor === "number" ? v.priceOverrideMinor / 100 : price),
           })),
         }

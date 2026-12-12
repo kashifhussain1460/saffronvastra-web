@@ -13,7 +13,7 @@ import PageTitle from "@/components/checkout/PageTitle";
 import { fieldClass, FieldLabel, FieldError } from "@/components/checkout/fields";
 import PaymentMethodPicker, { type PaymentChoice } from "@/components/checkout/PaymentMethodPicker";
 import { openCashfreeCheckout } from "@/lib/cashfree";
-import { COLOUR_VARIANTS_ENABLED } from "@/lib/features";
+import { lineOptionText } from "@/lib/features";
 import { ArrowLeft, Check, AlertCircle, X, ChevronDown, Truck } from "lucide-react";
 
 // Same list as the API (backend/src/common/validators.ts): every state and union territory.
@@ -870,7 +870,7 @@ export default function CheckoutPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-base text-ink line-clamp-2">{item.product.title}</p>
-                      <p className="text-sm text-ink-secondary mt-1">{[item.size, COLOUR_VARIANTS_ENABLED ? item.color?.name : null].filter(Boolean).join(" / ")}</p>
+                      <p className="text-sm text-ink-secondary mt-1">{[item.size, lineOptionText(item.color?.name, item.color?.label)].filter(Boolean).join(" / ")}</p>
                     </div>
                     <p className="text-base text-ink shrink-0 whitespace-nowrap">
                       {item.quantity} X {inr(item.product.price)}

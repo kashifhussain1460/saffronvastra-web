@@ -203,6 +203,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               const colour = {
                 name: it.variant?.colourName || "",
                 hex: it.variant?.colourHex || "#1A1A1A",
+                // a product sold in versions: the line shows "Embroidery: High Embroidery"
+                ...(it.product?.optionLabel ? { label: it.product.optionLabel as string } : {}),
               };
               const size = (it.variant?.size || "") as Size;
               const localProduct: Product = {
@@ -403,7 +405,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // Asynchronously synchronize with live backend cart
     (async () => {
       try {
-        const cacheKey = `${product.slug}_${selectedSize}`;
+        // size AND colour/version: "High Embroidery, M" and "Low Embroidery, M" are different variants
+        const cacheKey = `${product.slug}_${selectedSize}_${selectedColor.name}`;
         let variantId = variantCache.current[cacheKey];
 
         if (!variantId) {

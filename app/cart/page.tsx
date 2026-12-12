@@ -11,7 +11,7 @@ import PriceTag from "@/components/ui/PriceTag";
 import PageTitle from "@/components/checkout/PageTitle";
 import QtyStepper from "@/components/cart/QtyStepper";
 import FreeShippingProgress from "@/components/cart/FreeShippingProgress";
-import { COLOUR_VARIANTS_ENABLED } from "@/lib/features";
+import { COLOUR_VARIANTS_ENABLED, lineOptionText } from "@/lib/features";
 import { gaItemsEvent, productItem } from "@/lib/gtag";
 import { ShoppingBag, ArrowRight, ArrowUpRight, XCircle, X, Heart, Check, AlertCircle } from "lucide-react";
 
@@ -143,8 +143,9 @@ export default function CartPage() {
                   {cart.map((item) => {
                     const itemTotal = item.product.price * item.quantity;
                     // Colour is left out while colour variants are off (lib/features.ts).
-                    const showColour = COLOUR_VARIANTS_ENABLED && !!item.color?.name;
-                    const variant = [item.size && `Size: ${item.size}`, showColour && item.color.name]
+                    // a swatch only for a real colour; a version ("Embroidery: High") is shown by name
+                    const showColour = COLOUR_VARIANTS_ENABLED && !!item.color?.name && !item.color?.label;
+                    const variant = [item.size && `Size: ${item.size}`, lineOptionText(item.color?.name, item.color?.label)]
                       .filter(Boolean)
                       .join(" / ");
                     return (

@@ -58,9 +58,15 @@ export function mapBackendProductToFrontend(raw: any): Product {
   // gallery (shown up to half the page wide), so they use the 794 px copy; list responses feed cards and use 570 px.
   const imageSize: EtsyImageSize = Array.isArray(raw.relatedProducts) ? "794xN" : "570xN";
 
+  // A product sold in versions (for example "Embroidery": High / Medium / Low). Its versions travel as the variants'
+  // colour names, and each photo may be tagged with the version it shows.
+  const optionLabel = typeof raw.optionLabel === "string" && raw.optionLabel.trim() ? raw.optionLabel.trim() : undefined;
+
   let images: string[] = [];
+  let imageOptions: (string | null)[] | undefined;
   if (Array.isArray(raw.images) && raw.images.length > 0) {
     images = raw.images.map((img: any) => etsyImageUrl(typeof img === "string" ? img : img.url, imageSize));
+    if (optionLabel) imageOptions = raw.images.map((img: any) => (typeof img === "object" && img?.optionValue) || null);
   } else {
     images = ["/images/brand/saffronvastra-mark.png"];
   }
@@ -86,10 +92,19 @@ export function mapBackendProductToFrontend(raw: any): Product {
       const name = v.colourName || "Standard";
       const hex = v.colourHex || "#1A1A1A";
       if (!colorMap.has(name)) {
-        colorMap.set(name, { name, hex });
+        colorMap.set(name, optionLabel ? { name, hex, label: optionLabel } : { name, hex });
       }
     }
     colors = Array.from(colorMap.values());
+    if (optionLabel) {
+      const position = (name: string) =>
+        Math.min(
+          ...raw.variants
+            .filter((v: any) => (v.colourName || "Standard") === name)
+            .map((v: any) => Number(/-(\d+)-[A-Z0-9]*$/i.exec(String(v.sku || ""))?.[1] ?? Number.MAX_SAFE_INTEGER))
+        );
+      colors.sort((a, b) => position(a.name) - position(b.name));
+    }
   }
   if (colors.length === 0) {
     colors = [{ name: "Standard", hex: "#1A1A1A" }];
@@ -148,6 +163,7 @@ export function mapBackendProductToFrontend(raw: any): Product {
     badges: badges.length > 0 ? badges : undefined,
     sizes,
     colors,
+    ...(optionLabel ? { optionLabel, imageOptions } : {}),
     availabilityMode: (raw.availabilityMode as AvailabilityMode) || "Made to Order",
     fabric,
     embroideryStyle: "Traditional",

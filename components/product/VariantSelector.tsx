@@ -11,6 +11,8 @@ export interface PdpVariant {
   colourName?: string | null;
   colourHex?: string | null;
   status?: string | null;
+  priceOverrideMinor?: number | null;
+  originalPriceOverrideMinor?: number | null;
 }
 
 interface VariantSelectorProps {
@@ -26,6 +28,8 @@ interface VariantSelectorProps {
   colorError?: string;
   sizeGroupRef?: React.RefObject<HTMLDivElement | null>;
   colorGroupRef?: React.RefObject<HTMLDivElement | null>;
+  /** A product sold in versions: the name of the choice (e.g. "Embroidery"). Its versions are `colors`. */
+  optionLabel?: string;
 }
 
 const isActive = (v: PdpVariant) => !v.status || v.status === "Active";
@@ -41,6 +45,15 @@ export function colorAvailable(variants: PdpVariant[], colorName: string) {
   return variants.some((v) => (v.colourName || "Standard") === colorName && isActive(v));
 }
 
+/**
+ * The version a product page opens on: the "Medium" one (for example "Medium Embroidery") when the product has it and
+ * it can be ordered, else the first version that can be ordered, else none.
+ */
+export function defaultVersion(versions: ProductColor[], variants: PdpVariant[]): ProductColor | null {
+  const orderable = versions.filter((v) => colorAvailable(variants, v.name));
+  return orderable.find((v) => /\bmedium\b/i.test(v.name)) ?? orderable[0] ?? null;
+}
+
 export default function VariantSelector({
   colors,
   sizes,
@@ -54,11 +67,54 @@ export default function VariantSelector({
   colorError,
   sizeGroupRef,
   colorGroupRef,
+  optionLabel,
 }: VariantSelectorProps) {
   return (
     <div className="space-y-5">
+      {/* Versions (for example Embroidery: High / Medium / Low): chosen before the size; each has its own sizes,
+          photographs and price. */}
+      {optionLabel && colors.length > 1 && (
+        <div ref={colorGroupRef} tabIndex={-1} className="space-y-2.5 focus:outline-none">
+          <p className="text-base text-ink" id="pdp-option-label">
+            {optionLabel}:{" "}
+            <span className="font-medium" data-testid="pdp-selected-option">
+              {selectedColor ? selectedColor.name : <span className="text-ink-muted font-normal">Please choose</span>}
+            </span>
+          </p>
+          <div role="group" aria-labelledby="pdp-option-label" className="flex flex-wrap gap-2.5">
+            {colors.map((option) => {
+              const active = selectedColor?.name === option.name;
+              const available = colorAvailable(variants, option.name);
+              return (
+                <button
+                  key={option.name}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={!available}
+                  onClick={() => onColorChange(option)}
+                  className={`flex min-h-12 items-center justify-center rounded-full border-2 px-5 text-base font-medium transition-colors ${
+                    active
+                      ? "border-primary bg-primary text-on-primary"
+                      : available
+                        ? "border-line bg-surface text-ink hover:border-primary"
+                        : "cursor-not-allowed border-surface-muted bg-surface-muted text-ink-muted line-through"
+                  }`}
+                >
+                  {option.name}
+                </button>
+              );
+            })}
+          </div>
+          {colorError && (
+            <p role="alert" className="text-sm text-error">
+              {colorError}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Colour — TEMPORARILY HIDDEN while COLOUR_VARIANTS_ENABLED is false (lib/features.ts). */}
-      {COLOUR_VARIANTS_ENABLED && (
+      {COLOUR_VARIANTS_ENABLED && !optionLabel && (
       <div ref={colorGroupRef} tabIndex={-1} className="space-y-2.5 focus:outline-none">
         <p className="text-base text-ink" id="pdp-colour-label">
           Colour:{" "}
@@ -119,7 +175,7 @@ export default function VariantSelector({
         <div role="group" aria-labelledby="pdp-size-label" className="flex flex-wrap gap-2.5">
           {sizes.map((size) => {
             const active = selectedSize === size;
-            const available = sizeAvailable(variants, size, COLOUR_VARIANTS_ENABLED ? selectedColor?.name : undefined);
+            const available = sizeAvailable(variants, size, COLOUR_VARIANTS_ENABLED || optionLabel ? selectedColor?.name : undefined);
             const wide = size.length > 2;
             return (
               <button
